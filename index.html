@@ -281,6 +281,8 @@
           <h2 id="host-q-text" class="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-snug">
             ここに問題文が表示されます
           </h2>
+          <!-- メディア表示エリア（画像・動画） -->
+          <div id="host-q-media" class="hidden mt-6 flex justify-center"></div>
         </div>
 
         <div id="host-q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
@@ -448,6 +450,8 @@
 
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
           <p id="player-q-text" class="text-sm font-bold text-slate-800 leading-snug">問題文</p>
+          <!-- 参加者用メディア表示エリア -->
+          <div id="player-q-media" class="hidden mt-3 flex justify-center"></div>
         </div>
 
         <div id="player-choices-grid" class="grid grid-cols-1 gap-3"></div>
@@ -517,13 +521,13 @@
 
     // ここにFirebaseのWebアプリ設定値を入力してください
     let firebaseConfig = {
-      apiKey: "AIzaSyC73IMqjuRgSq0fG8wxILLWfFMbFpRRIpE",
-      authDomain: "realtime-quizeshow.firebaseapp.com",
-      projectId: "realtime-quizeshow",
-      storageBucket: "realtime-quizeshow.firebasestorage.app",
-      messagingSenderId: "641965081517",
-      appId: "1:641965081517:web:b7e7b5579886273f2cd724",
-      measurementId: "G-VW3T0JSFYL"
+      apiKey: "ここにAPIキーを入力",
+      authDomain: "ここにauthDomainを入力（例: xxx.firebaseapp.com）",
+      projectId: "ここにprojectIdを入力",
+      storageBucket: "ここにstorageBucketを入力（例: xxx.firebasestorage.app）",
+      messagingSenderId: "ここにmessagingSenderIdを入力",
+      appId: "ここにappIdを入力",
+      measurementId: "ここにmeasurementIdを入力（任意・なければ空文字で可）"
     };
 
     try {
@@ -612,6 +616,8 @@
       {
         id: 'q_sample_1',
         text: '日本の都道府県の中で、面積が最も大きいのはどこでしょう？',
+        mediaType: 'none',
+        mediaUrl: '',
         options: ['岩手県', '北海道', '長野県', '福島県'],
         correctIndex: 1,
         timeLimit: 15,
@@ -620,6 +626,8 @@
       {
         id: 'q_sample_2',
         text: 'ビジネスメールなどでよく使われる「CC」は何の略でしょう？',
+        mediaType: 'none',
+        mediaUrl: '',
         options: ['Carbon Copy', 'Check Copy', 'Clear Communication', 'Client Contact'],
         correctIndex: 0,
         timeLimit: 20,
@@ -628,12 +636,59 @@
       {
         id: 'q_sample_3',
         text: '太陽系の惑星の中で、最も太陽に近い星はどれでしょう？',
+        mediaType: 'none',
+        mediaUrl: '',
         options: ['金星', '火星', '水星', '木星'],
         correctIndex: 2,
         timeLimit: 15,
         points: 100
       }
     ];
+
+    // YouTubeのURLから動画IDを抽出するヘルパー
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+      const match = url.match(regExp);
+      return match ? match[1] : null;
+    }
+
+    // メディア（画像・YouTube・MP4動画）のHTMLを生成する
+    function renderMediaHtml(mediaType, mediaUrl, isHost = true) {
+      if (!mediaType || mediaType === 'none' || !mediaUrl || !mediaUrl.trim()) return '';
+      const cleanUrl = mediaUrl.trim();
+      const maxHeightClass = isHost ? 'max-h-72 sm:max-h-80' : 'max-h-48';
+
+      if (mediaType === 'image') {
+        return `
+          <img src="${escapeHtml(cleanUrl)}" alt="問題画像"
+            onerror="this.onerror=null;this.src='https://placehold.co/640x360/e2e8f0/475569?text=Image+Not+Found';"
+            class="${maxHeightClass} w-auto max-w-full rounded-xl object-contain border border-slate-200 shadow-xs" />
+        `;
+      }
+
+      if (mediaType === 'video') {
+        const ytId = extractYouTubeId(cleanUrl);
+        if (ytId) {
+          const widthClass = isHost ? 'w-full max-w-xl aspect-video' : 'w-full aspect-video';
+          return `
+            <div class="${widthClass} rounded-xl overflow-hidden border border-slate-200 shadow-xs bg-black">
+              <iframe class="w-full h-full"
+                src="https://www.youtube.com/embed/${ytId}?rel=0&playsinline=1"
+                title="YouTube video" frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+            </div>
+          `;
+        }
+        // MP4などの動画ファイル直接指定
+        return `
+          <video src="${escapeHtml(cleanUrl)}" controls playsinline
+            class="${maxHeightClass} w-auto max-w-full rounded-xl border border-slate-200 shadow-xs bg-black"></video>
+        `;
+      }
+      return '';
+    }
 
     let state = {
       role: null,
@@ -1109,6 +1164,19 @@
       document.getElementById('host-q-points').textContent = `基本配点: ${q.points}pt`;
       document.getElementById('host-q-text').textContent = q.text;
 
+      // 問題が切り替わったタイミングでのみメディアDOMを更新（動画の再読み込み防止）
+      const mediaContainer = document.getElementById('host-q-media');
+      if (state.lastRenderedStatus !== 'question' || state.lastRenderedQuestionIdx !== qIdx) {
+        const mediaHtml = renderMediaHtml(q.mediaType, q.mediaUrl, true);
+        if (mediaHtml) {
+          mediaContainer.innerHTML = mediaHtml;
+          mediaContainer.classList.remove('hidden');
+        } else {
+          mediaContainer.innerHTML = '';
+          mediaContainer.classList.add('hidden');
+        }
+      }
+
       const optsContainer = document.getElementById('host-q-options');
       optsContainer.innerHTML = q.options.map((opt, idx) => {
         const c = CHOICE_COLORS[idx];
@@ -1495,6 +1563,19 @@
       document.getElementById('player-q-number').textContent = `第${qIdx + 1}問 / 全${room.questions.length}問`;
       document.getElementById('player-q-text').textContent = q.text;
 
+      // 問題が切り替わったタイミングでのみ参加者側メディアDOMを更新
+      const playerMediaEl = document.getElementById('player-q-media');
+      if (state.lastRenderedStatus !== 'question' || state.lastRenderedQuestionIdx !== qIdx) {
+        const mediaHtml = renderMediaHtml(q.mediaType, q.mediaUrl, false);
+        if (mediaHtml) {
+          playerMediaEl.innerHTML = mediaHtml;
+          playerMediaEl.classList.remove('hidden');
+        } else {
+          playerMediaEl.innerHTML = '';
+          playerMediaEl.classList.add('hidden');
+        }
+      }
+
       const existingAns = state.answers.find(a => a.questionIndex === qIdx && a.teamId === state.teamId);
       const gridEl = document.getElementById('player-choices-grid');
       const bannerEl = document.getElementById('player-answered-banner');
@@ -1713,6 +1794,30 @@
               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:border-indigo-500 outline-none">${escapeHtml(q.text)}</textarea>
           </div>
 
+          <!-- 画像・動画設定エリア -->
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold text-slate-700">添付メディア（任意：画像 / 動画）</label>
+              <select data-q-media-type="${idx}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-slate-700 outline-none">
+                <option value="none" ${(q.mediaType || 'none') === 'none' ? 'selected' : ''}>なし（テキストのみ）</option>
+                <option value="image" ${q.mediaType === 'image' ? 'selected' : ''}>画像を表示</option>
+                <option value="video" ${q.mediaType === 'video' ? 'selected' : ''}>動画を再生（YouTube / MP4）</option>
+              </select>
+            </div>
+            ${(q.mediaType && q.mediaType !== 'none') ? `
+              <div>
+                <input type="text" data-q-media-url="${idx}" value="${escapeHtml(q.mediaUrl || '')}"
+                  placeholder="${q.mediaType === 'image' ? '画像のURL（例: https://...jpg または images/q1.png）' : 'YouTubeのURL または MP4動画のURL'}"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" />
+                <p class="text-[11px] text-slate-400 mt-1">
+                  ${q.mediaType === 'image'
+                    ? '※Web上の画像URL、またはGitHubにアップロードした相対パス（例: images/photo.jpg）が使えます'
+                    : '※YouTubeの共有URL（youtu.be/...）やMP4ファイルのURLを貼り付けてください'}
+                </p>
+              </div>
+            ` : ''}
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${[0, 1, 2, 3].map(optIdx => `
               <div class="flex items-center gap-2 bg-white p-2 rounded-xl border ${q.correctIndex === optIdx ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-slate-200'}">
@@ -1745,6 +1850,20 @@
         el.oninput = () => {
           const i = Number(el.getAttribute('data-q-text'));
           state.editorDraftQuestions[i].text = el.value;
+        };
+      });
+      listEl.querySelectorAll('[data-q-media-type]').forEach(el => {
+        el.onchange = () => {
+          const i = Number(el.getAttribute('data-q-media-type'));
+          state.editorDraftQuestions[i].mediaType = el.value;
+          if (el.value === 'none') state.editorDraftQuestions[i].mediaUrl = '';
+          renderEditorList();
+        };
+      });
+      listEl.querySelectorAll('[data-q-media-url]').forEach(el => {
+        el.oninput = () => {
+          const i = Number(el.getAttribute('data-q-media-url'));
+          state.editorDraftQuestions[i].mediaUrl = el.value;
         };
       });
       listEl.querySelectorAll('[data-q-opt]').forEach(el => {
@@ -1903,6 +2022,8 @@
       state.editorDraftQuestions.push({
         id: 'q_' + Date.now(),
         text: '',
+        mediaType: 'none',
+        mediaUrl: '',
         options: ['', '', '', ''],
         correctIndex: 0,
         timeLimit: 15,
@@ -1934,6 +2055,8 @@
           state.editorDraftQuestions = parsed.map((q, i) => ({
             id: q.id || `imported_${i}_${Date.now()}`,
             text: String(q.text || ''),
+            mediaType: ['none', 'image', 'video'].includes(q.mediaType) ? q.mediaType : 'none',
+            mediaUrl: String(q.mediaUrl || ''),
             options: Array.isArray(q.options) && q.options.length === 4 ? q.options.map(String) : ['', '', '', ''],
             correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
             timeLimit: Number(q.timeLimit) || 15,
