@@ -9,7 +9,7 @@
   <!-- Google Fonts: Inter & Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   <!-- QR Code Generator Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -123,7 +123,7 @@
           みんなで盛り上がる<br class="sm:hidden" />リアルタイムクイズ大会
         </h1>
         <p class="text-sm sm:text-base text-slate-500 max-w-xl mx-auto">
-          PC画面をスクリーンに投影し、各チームは手元のスマートフォンから回答。回答順が一番遅かったチームは得点が半分になるスリリングなルール搭載！
+          司会者が問題文を読み上げたあと、一斉に4択オープン！早く正解するほどスピードボーナスが加算され、一番遅かったチームは得点が半分になるスリリングなルール搭載！
         </p>
       </div>
 
@@ -136,7 +136,7 @@
             </div>
             <h2 class="text-xl font-bold text-slate-900 mb-2">主催者として開催</h2>
             <p class="text-sm text-slate-500 mb-6 leading-relaxed">
-              プロジェクターやモニターに投影する進行画面を作成します。問題の作成・編集やタイマー進行を行います。
+              プロジェクターやモニターに投影する進行画面を作成します。問題文の先出し・選択肢オープンやタイマー進行を行います。
             </p>
           </div>
           <button id="btn-create-room" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
@@ -180,15 +180,15 @@
         <ul class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-700">
           <li class="flex items-start gap-2">
             <span class="text-indigo-600 font-bold">01.</span>
-            <span>制限時間内に手元のスマホで4択から1つを選んで回答します。</span>
+            <span>問題文が先に表示されます。司会者の合図で選択肢とタイマーがスタート！</span>
           </li>
           <li class="flex items-start gap-2">
-            <span class="text-rose-600 font-bold">02.</span>
-            <span>時間切れ（未回答）は自動的に不正解（0点）になります。</span>
+            <span class="text-emerald-600 font-bold">02.</span>
+            <span>早く正解するほど<strong>スピードボーナス</strong>が加算されます！</span>
           </li>
           <li class="flex items-start gap-2">
             <span class="text-amber-600 font-bold">03.</span>
-            <span>回答した中で<strong>一番最後</strong>だったチームは、正解しても<strong>得点が半分</strong>になります！</span>
+            <span>回答順が<strong>一番最後</strong>だったチームは、正解しても<strong>得点が半分</strong>になります！</span>
           </li>
         </ul>
       </div>
@@ -254,40 +254,60 @@
         </div>
       </div>
 
-      <!-- 3-B. 主催者 出題中画面 (QUESTION PHASE) -->
+      <!-- 3-B. 主催者 出題中画面 (READING & QUESTION PHASE) -->
       <div id="host-stage-question" class="hidden animate-pop space-y-6">
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <span id="host-q-badge" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm">Q1 / 3</span>
-            <span id="host-q-points" class="text-sm font-bold text-slate-500">配点: 100pt</span>
+            <span id="host-q-points" class="text-sm font-bold text-slate-500">基本配点: 100pt + 速度ボーナス</span>
+            <span id="host-q-secret-badge" class="hidden px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800 border border-purple-200">
+              🔒 終盤戦・順位非公開モード
+            </span>
           </div>
 
           <div class="flex items-center gap-4">
-            <div class="text-right">
+            <div id="host-progress-wrap" class="text-right">
               <span class="text-xs font-bold text-slate-400 block">回答状況</span>
               <span id="host-answer-progress" class="text-base sm:text-lg font-extrabold text-emerald-600">0 / 0 チーム完了</span>
             </div>
             <div id="host-timer-box" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-900 text-white flex flex-col items-center justify-center shadow-md border-2 border-slate-800 transition-colors duration-200">
-              <span class="text-xs font-extrabold tracking-wider text-slate-300 leading-none mb-1">残り時間</span>
+              <span id="host-timer-label" class="text-xs font-extrabold tracking-wider text-slate-300 leading-none mb-1">残り時間</span>
               <div class="flex items-baseline gap-0.5">
                 <span id="host-timer-text" class="text-4xl sm:text-5xl font-black font-mono leading-none">20</span>
-                <span class="text-xs font-bold text-slate-400">秒</span>
+                <span id="host-timer-unit" class="text-xs font-bold text-slate-400">秒</span>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- 問題文エリア（常に最初に表示） -->
         <div class="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200 shadow-xs text-center">
+          <span id="host-reading-pill" class="hidden inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 mb-3">
+            🎙️ 司会者読み上げ中（選択肢はまだ隠れています）
+          </span>
           <h2 id="host-q-text" class="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-snug">
             ここに問題文が表示されます
           </h2>
-          <!-- メディア表示エリア（画像・動画） -->
+          <!-- メディア表示エリア（選択肢オープン時に表示） -->
           <div id="host-q-media" class="hidden mt-6 flex justify-center"></div>
         </div>
 
-        <div id="host-q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <!-- 読み上げフェーズ用コントロール -->
+        <div id="host-reading-controls" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-6 sm:p-8 text-center space-y-4 animate-pop">
+          <p class="text-sm sm:text-base font-bold text-indigo-900">
+            問題文を読み上げたら、下のボタンを押して選択肢と制限時間タイマーを開始してください！
+          </p>
+          <button id="btn-reveal-choices" class="px-8 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base sm:text-xl shadow-md transition inline-flex items-center gap-2.5 cursor-pointer">
+            <span>選択肢・メディアを表示して回答スタート！</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+          </button>
+        </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+        <!-- 4択エリア（選択肢オープン後に表示） -->
+        <div id="host-q-options" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+        <!-- 回答中フッター（選択肢オープン後に表示） -->
+        <div id="host-question-footer" class="hidden bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-bold text-slate-500 mr-1">回答完了:</span>
             <div id="host-answered-chips" class="flex flex-wrap gap-1.5">
@@ -319,9 +339,9 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 class="text-base sm:text-lg font-bold text-slate-900">今回の回答スピード＆獲得ポイント</h3>
-              <span class="text-xs text-slate-500">※回答順最下位は得点半分</span>
+              <span class="text-xs text-slate-500">※基本配点＋速度ボーナス（最下位は半分）</span>
             </div>
             <div id="host-res-team-breakdown" class="space-y-2.5"></div>
           </div>
@@ -342,24 +362,24 @@
       </div>
 
       <!-- 3-D. 主催者 最終表彰画面 (FINISHED PHASE) -->
-      <div id="host-stage-finished" class="hidden animate-pop max-w-3xl mx-auto">
+      <div id="host-stage-finished" class="hidden animate-pop max-w-4xl mx-auto">
         <div class="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200 shadow-xs text-center relative overflow-hidden">
           <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 mb-3">
             ALL QUESTIONS COMPLETED
           </span>
-          <h2 class="text-2xl sm:text-4xl font-black text-slate-900 mb-2">最終結果発表！</h2>
-          <p id="host-final-subtitle" class="text-sm text-slate-500 mb-6">下位から順番に発表します！</p>
+          <h2 class="text-3xl sm:text-5xl font-black text-slate-900 mb-2">最終結果発表！</h2>
+          <p id="host-final-subtitle" class="text-sm sm:text-base text-slate-500 mb-6">下位から順番に発表します！</p>
 
-          <div id="host-final-controls" class="flex flex-wrap items-center justify-center gap-3 mb-7">
-            <button id="btn-reveal-next-rank" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm sm:text-base shadow-sm transition cursor-pointer">
+          <div id="host-final-controls" class="flex flex-wrap items-center justify-center gap-3 mb-8">
+            <button id="btn-reveal-next-rank" class="px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-base sm:text-lg shadow-sm transition cursor-pointer">
               次の順位を発表する
             </button>
-            <button id="btn-reveal-all-ranks" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition cursor-pointer">
+            <button id="btn-reveal-all-ranks" class="px-4 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition cursor-pointer">
               一括表示する
             </button>
           </div>
 
-          <div id="host-final-ranking" class="space-y-3 text-left max-w-xl mx-auto mb-8"></div>
+          <div id="host-final-ranking" class="space-y-4 text-left max-w-3xl mx-auto mb-10"></div>
 
           <div class="flex flex-wrap justify-center gap-3">
             <button id="btn-restart-lobby" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition cursor-pointer">
@@ -433,25 +453,33 @@
         </div>
         <h2 class="text-xl font-extrabold text-slate-900">エントリー完了！</h2>
         <p class="text-sm text-slate-500 leading-relaxed">
-          主催者がクイズを開始するまでそのままお待ちください。<br />問題が始まると自動的に回答ボタンが表示されます。
+          主催者がクイズを開始するまでそのままお待ちください。<br />問題が始まると自動的に画面が切り替わります。
         </p>
       </div>
 
-      <!-- 5-B. 回答画面 (QUESTION) -->
+      <!-- 5-B. 回答画面 (READING & QUESTION) -->
       <div id="player-stage-question" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between gap-3">
           <span id="player-q-number" class="font-extrabold text-indigo-600 text-sm">第1問</span>
           <div id="player-timer-box" class="flex items-center gap-1.5 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-xs transition-colors duration-200">
-            <span class="text-xs font-bold text-slate-300">残り</span>
+            <span id="player-timer-label" class="text-xs font-bold text-slate-300">残り</span>
             <span id="player-timer-text" class="font-mono font-black text-2xl leading-none">20</span>
-            <span class="text-xs font-bold text-slate-300">秒</span>
+            <span id="player-timer-unit" class="text-xs font-bold text-slate-300">秒</span>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <p id="player-q-text" class="text-sm font-bold text-slate-800 leading-snug">問題文</p>
+          <p id="player-q-text" class="text-base font-extrabold text-slate-900 leading-snug">問題文</p>
           <!-- 参加者用メディア表示エリア -->
           <div id="player-q-media" class="hidden mt-3 flex justify-center"></div>
+        </div>
+
+        <!-- 司会者読み上げ中の待機メッセージ -->
+        <div id="player-reading-wait" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2 animate-pop">
+          <p class="text-base font-extrabold text-amber-900">🎙️ 司会者が問題文を読み上げています</p>
+          <p class="text-xs text-amber-800 leading-relaxed">
+            まずは問題文をよくお読みください。<br />合図とともに4択ボタンが表示されます！
+          </p>
         </div>
 
         <div id="player-choices-grid" class="grid grid-cols-1 gap-3"></div>
@@ -469,7 +497,7 @@
         </div>
         <div>
           <h2 id="player-res-title" class="text-2xl font-black text-slate-900">正解！</h2>
-          <p id="player-res-subtitle" class="text-sm text-slate-500 mt-1">+100 pt 獲得</p>
+          <p id="player-res-subtitle" class="text-sm font-bold text-slate-600 mt-1">+100 pt 獲得</p>
         </div>
 
         <div id="player-res-penalty-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-900 text-xs font-bold leading-relaxed">
@@ -487,6 +515,9 @@
             <span id="player-res-total" class="text-xl font-black text-indigo-600">100 pt</span>
           </div>
         </div>
+        <p id="player-res-secret-note" class="hidden text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 rounded-xl p-2.5">
+          🔒 終盤戦のため、順位と累計スコアは最終発表まで非公開です！
+        </p>
         <p class="text-xs text-slate-400">主催者が次の問題へ進むのをお待ちください</p>
       </div>
 
@@ -519,15 +550,14 @@
     // =========================================================================
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'live-quiz-default';
 
-    // ここにFirebaseのWebアプリ設定値を入力してください
     let firebaseConfig = {
-       apiKey: "AIzaSyC73IMqjuRgSq0fG8wxILLWfFMbFpRRIpE",
-  authDomain: "realtime-quizeshow.firebaseapp.com",
-  projectId: "realtime-quizeshow",
-  storageBucket: "realtime-quizeshow.firebasestorage.app",
-  messagingSenderId: "641965081517",
-  appId: "1:641965081517:web:b7e7b5579886273f2cd724",
-  measurementId: "G-VW3T0JSFYL"
+      apiKey: "AIzaSyC73IMqjuRgSq0fG8wxILLWfFMbFpRRIpE",
+      authDomain: "realtime-quizeshow.firebaseapp.com",
+      projectId: "realtime-quizeshow",
+      storageBucket: "realtime-quizeshow.firebasestorage.app",
+      messagingSenderId: "641965081517",
+      appId: "1:641965081517:web:b7e7b5579886273f2cd724",
+      measurementId: "G-VW3T0JSFYL"
     };
 
     try {
@@ -543,6 +573,7 @@
     let db = null;
     let currentUser = null;
     let isOfflineFallback = false;
+    let fallbackReason = '';
 
     const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('livequiz_local_sync') : null;
     const memoryStore = {};
@@ -571,6 +602,7 @@
     const sfx = {
       tap: () => playTone(660, 'sine', 0.08),
       tick: () => playTone(880, 'triangle', 0.05),
+      readPrompt: () => { playTone(440, 'sine', 0.12, 0); playTone(554.37, 'sine', 0.16, 0.1); },
       start: () => { playTone(523.25, 'sine', 0.12, 0); playTone(659.25, 'sine', 0.12, 0.1); playTone(783.99, 'sine', 0.2, 0.2); },
       reveal: () => { playTone(587.33, 'triangle', 0.15, 0); playTone(880, 'triangle', 0.3, 0.12); },
       drumrollStep: () => { playTone(392, 'triangle', 0.12, 0); playTone(523.25, 'sine', 0.16, 0.08); },
@@ -645,7 +677,14 @@
       }
     ];
 
-    // YouTubeのURLから動画IDを抽出するヘルパー
+    // ラスト2問かどうか判定（例: 全5問なら index 3, 4 / 全3問なら index 1, 2）
+    function isSecretRankingPhase(room) {
+      if (!room || !Array.isArray(room.questions)) return false;
+      const total = room.questions.length;
+      if (total <= 1) return false;
+      return room.currentQuestionIndex >= Math.max(0, total - 2);
+    }
+
     function extractYouTubeId(url) {
       if (!url) return null;
       const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
@@ -653,7 +692,6 @@
       return match ? match[1] : null;
     }
 
-    // メディア（画像・YouTube・MP4動画）のHTMLを生成する
     function renderMediaHtml(mediaType, mediaUrl, isHost = true) {
       if (!mediaType || mediaType === 'none' || !mediaUrl || !mediaUrl.trim()) return '';
       const cleanUrl = mediaUrl.trim();
@@ -681,7 +719,6 @@
             </div>
           `;
         }
-        // MP4などの動画ファイル直接指定
         return `
           <video src="${escapeHtml(cleanUrl)}" controls playsinline
             class="${maxHeightClass} w-auto max-w-full rounded-xl border border-slate-200 shadow-xs bg-black"></video>
@@ -841,7 +878,7 @@
 
         const modeBadge = document.getElementById('header-mode-badge');
         if (isOfflineFallback && modeBadge) {
-          modeBadge.textContent = 'デモ/同一ブラウザモード';
+          modeBadge.textContent = fallbackReason ? `デモモード (${fallbackReason})` : 'デモ/同一ブラウザモード';
           modeBadge.classList.remove('hidden');
         }
 
@@ -856,9 +893,12 @@
       };
 
       const safetyTimer = setTimeout(() => {
-        if (!currentUser) isOfflineFallback = true;
+        if (!currentUser) {
+          isOfflineFallback = true;
+          if (!fallbackReason) fallbackReason = '接続タイムアウト';
+        }
         finishBoot();
-      }, 2000);
+      }, 4500);
 
       try {
         if (hasValidFirebaseConfig(firebaseConfig)) {
@@ -875,10 +915,13 @@
           }
         } else {
           isOfflineFallback = true;
+          fallbackReason = 'Firebase設定未入力';
         }
       } catch (err) {
         console.warn('Using local mode due to auth/network:', err);
         isOfflineFallback = true;
+        fallbackReason = err.code || '認証エラー';
+        showToast(`Firebase接続エラー(${fallbackReason}): デモモードで起動します`, 'error');
       } finally {
         clearTimeout(safetyTimer);
         finishBoot();
@@ -913,11 +956,13 @@
           } catch (cloudErr) {
             console.warn('Firestore write failed, switching to local mode:', cloudErr);
             isOfflineFallback = true;
+            fallbackReason = cloudErr.code || 'DB書込エラー';
             const modeBadge = document.getElementById('header-mode-badge');
             if (modeBadge) {
-              modeBadge.textContent = 'デモ/同一ブラウザモード';
+              modeBadge.textContent = `デモモード (${fallbackReason})`;
               modeBadge.classList.remove('hidden');
             }
+            showToast(`Firestoreエラー(${fallbackReason}): ルール設定を確認してください`, 'error');
           }
         }
 
@@ -1064,7 +1109,6 @@
       }
     }
 
-    // QRコードの飛び先を参加者専用ページ join.html?room=xxxx に設定
     function renderHostLobbyQR(roomId) {
       document.getElementById('host-room-code').textContent = roomId;
       const baseDir = window.location.href.split('?')[0].replace(/[^/]*$/, '');
@@ -1104,7 +1148,7 @@
       if (room.status === 'lobby') {
         document.getElementById('host-stage-lobby').classList.remove('hidden');
         renderHostLobbyContent();
-      } else if (room.status === 'question') {
+      } else if (room.status === 'reading' || room.status === 'question') {
         document.getElementById('host-stage-question').classList.remove('hidden');
         renderHostQuestionContent();
       } else if (room.status === 'result') {
@@ -1160,12 +1204,59 @@
       const q = room.questions[qIdx];
       if (!q) return;
 
+      const isReading = room.status === 'reading';
+      const secretMode = isSecretRankingPhase(room);
+
       document.getElementById('host-q-badge').textContent = `Q${qIdx + 1} / ${room.questions.length}`;
-      document.getElementById('host-q-points').textContent = `基本配点: ${q.points}pt`;
+      document.getElementById('host-q-points').textContent = `基本配点: ${q.points}pt + 速度ボーナス`;
       document.getElementById('host-q-text').textContent = q.text;
 
-      // 問題が切り替わったタイミングでのみメディアDOMを更新（動画の再読み込み防止）
+      const secretBadge = document.getElementById('host-q-secret-badge');
+      if (secretMode) secretBadge.classList.remove('hidden');
+      else secretBadge.classList.add('hidden');
+
+      const readingPill = document.getElementById('host-reading-pill');
+      const readingControls = document.getElementById('host-reading-controls');
       const mediaContainer = document.getElementById('host-q-media');
+      const optsContainer = document.getElementById('host-q-options');
+      const footerEl = document.getElementById('host-question-footer');
+      const progressWrap = document.getElementById('host-progress-wrap');
+      const timerBox = document.getElementById('host-timer-box');
+      const timerLabel = document.getElementById('host-timer-label');
+      const timerText = document.getElementById('host-timer-text');
+      const timerUnit = document.getElementById('host-timer-unit');
+
+      if (isReading) {
+        if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+        state.lastRenderedStatus = 'reading';
+        state.lastRenderedQuestionIdx = qIdx;
+
+        readingPill.classList.remove('hidden');
+        readingControls.classList.remove('hidden');
+        mediaContainer.classList.add('hidden');
+        mediaContainer.innerHTML = '';
+        optsContainer.classList.add('hidden');
+        footerEl.classList.add('hidden');
+        progressWrap.classList.add('hidden');
+
+        timerBox.className = 'w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-amber-500 text-slate-950 flex flex-col items-center justify-center shadow-md border-2 border-amber-300';
+        timerLabel.className = 'text-xs font-extrabold tracking-wider text-amber-950 leading-none mb-1';
+        timerLabel.textContent = '待機中';
+        timerText.className = 'text-2xl sm:text-3xl font-black leading-none';
+        timerText.textContent = 'READY';
+        timerUnit.className = 'hidden';
+        return;
+      }
+
+      // 選択肢オープン後 (question ステータス)
+      readingPill.classList.add('hidden');
+      readingControls.classList.add('hidden');
+      optsContainer.classList.remove('hidden');
+      footerEl.classList.remove('hidden');
+      progressWrap.classList.remove('hidden');
+      timerUnit.classList.remove('hidden');
+      timerLabel.textContent = '残り時間';
+
       if (state.lastRenderedStatus !== 'question' || state.lastRenderedQuestionIdx !== qIdx) {
         const mediaHtml = renderMediaHtml(q.mediaType, q.mediaUrl, true);
         if (mediaHtml) {
@@ -1177,11 +1268,10 @@
         }
       }
 
-      const optsContainer = document.getElementById('host-q-options');
       optsContainer.innerHTML = q.options.map((opt, idx) => {
         const c = CHOICE_COLORS[idx];
         return `
-          <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-2xs">
+          <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-2xs animate-pop">
             <span class="w-11 h-11 rounded-xl ${c.bg} text-white font-black text-xl flex items-center justify-center shrink-0">
               ${CHOICE_LABELS[idx]}
             </span>
@@ -1225,6 +1315,7 @@
       if (state.timerInterval) clearInterval(state.timerInterval);
       const timerText = document.getElementById('host-timer-text');
       const timerBox = document.getElementById('host-timer-box');
+      const timerLabel = document.getElementById('host-timer-label');
 
       const updateTick = () => {
         const elapsed = (Date.now() - startedAtMs) / 1000;
@@ -1232,12 +1323,14 @@
         timerText.textContent = remain;
 
         if (remain <= 5 && remain > 0) {
+          timerLabel.className = 'text-xs font-extrabold tracking-wider text-rose-100 leading-none mb-1';
           timerText.className = 'text-4xl sm:text-5xl font-black font-mono leading-none text-white';
           if (timerBox) {
             timerBox.className = 'w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-rose-600 text-white flex flex-col items-center justify-center shadow-lg border-2 border-rose-300 timer-urgent transition-colors duration-200';
           }
           sfx.tick();
         } else {
+          timerLabel.className = 'text-xs font-extrabold tracking-wider text-slate-300 leading-none mb-1';
           timerText.className = 'text-4xl sm:text-5xl font-black font-mono leading-none text-white';
           if (timerBox) {
             timerBox.className = 'w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-900 text-white flex flex-col items-center justify-center shadow-md border-2 border-slate-800 transition-colors duration-200';
@@ -1278,6 +1371,9 @@
         ? currentAnswers[currentAnswers.length - 1].teamId
         : null;
 
+      // スピードボーナス上限: 基本配点の30%（例: 100ptなら最大+30pt）
+      const maxSpeedBonus = Math.max(10, Math.round(q.points * 0.3));
+
       const breakdown = [];
       const teamScoreUpdates = {};
 
@@ -1295,14 +1391,23 @@
             isSlowestPenalty: false,
             orderIndex: null,
             responseSec: null,
+            basePoints: 0,
+            speedBonus: 0,
             earnedPoints: 0
           });
         } else {
           const isCorrect = ans.choiceIndex === q.correctIndex;
           const isSlowestPenalty = (team.id === slowestTeamId);
+          let basePoints = 0;
+          let speedBonus = 0;
           let earned = 0;
+
           if (isCorrect) {
-            earned = isSlowestPenalty ? Math.floor(q.points / 2) : q.points;
+            basePoints = q.points;
+            const remainRatio = Math.max(0, Math.min(1, (q.timeLimit - ans.responseSec) / q.timeLimit));
+            speedBonus = Math.round(maxSpeedBonus * remainRatio);
+            const rawTotal = basePoints + speedBonus;
+            earned = isSlowestPenalty ? Math.floor(rawTotal / 2) : rawTotal;
           }
 
           breakdown.push({
@@ -1314,6 +1419,8 @@
             isSlowestPenalty,
             orderIndex,
             responseSec: ans.responseSec,
+            basePoints,
+            speedBonus,
             earnedPoints: earned
           });
 
@@ -1364,6 +1471,8 @@
       const summary = room.lastResultSummary;
       if (!q || !summary) return;
 
+      const secretMode = isSecretRankingPhase(room);
+
       document.getElementById('host-res-q-label').textContent = `第${qIdx + 1}問 結果発表`;
       document.getElementById('host-res-q-text').textContent = q.text;
       document.getElementById('host-res-correct-answer').textContent =
@@ -1400,39 +1509,68 @@
             : `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800">不正解 × (${CHOICE_LABELS[item.choiceIndex]})</span>`;
 
         const penaltyTag = item.isSlowestPenalty
-          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">回答順ラスト！得点半分</span>`
+          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">回答順ラスト！半分</span>`
           : '';
 
         const speedText = item.orderIndex !== null
-          ? `<span class="text-xs font-mono text-slate-400">${item.orderIndex}番目 (${item.responseSec}秒)</span>`
+          ? `<span class="text-xs font-mono text-slate-500">${item.orderIndex}番目 (${item.responseSec}秒)</span>`
           : `<span class="text-xs font-mono text-slate-400">未回答</span>`;
+
+        let pointDetailHtml = `<span class="font-mono font-black text-sm text-slate-400">+0pt</span>`;
+        if (item.earnedPoints > 0) {
+          const base = item.basePoints ?? item.earnedPoints;
+          const bonus = item.speedBonus ?? 0;
+          const formulaText = item.isSlowestPenalty
+            ? `(基本${base}+速度${bonus})÷2`
+            : `基本${base} + 速度+${bonus}`;
+          pointDetailHtml = `
+            <div class="text-right">
+              <span class="font-mono font-black text-sm sm:text-base text-indigo-600 block">+${item.earnedPoints}pt</span>
+              <span class="text-[10px] font-bold text-slate-500 block">${formulaText}</span>
+            </div>
+          `;
+        }
 
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border ${item.isCorrect ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-white'}">
-            <div class="flex items-center gap-2.5">
-              <span class="font-bold text-sm text-slate-900">${escapeHtml(item.teamName)}</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHtml(item.teamName)}</span>
               ${statusBadge}
               ${penaltyTag}
             </div>
             <div class="flex items-center gap-3">
               ${speedText}
-              <span class="font-mono font-black text-sm ${item.earnedPoints > 0 ? 'text-indigo-600' : 'text-slate-400'}">+${item.earnedPoints}pt</span>
+              ${pointDetailHtml}
             </div>
           </div>
         `;
       }).join('');
 
-      const ranked = [...state.teams].sort((a, b) => (b.score || 0) - (a.score || 0));
       const lbEl = document.getElementById('host-res-leaderboard');
-      lbEl.innerHTML = ranked.map((t, idx) => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="flex items-center gap-3">
-            <span class="w-6 h-6 rounded-full ${idx === 0 ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-700'} text-xs font-black flex items-center justify-center">${idx + 1}</span>
-            <span class="font-bold text-sm text-slate-800">${escapeHtml(t.name)}</span>
+      if (secretMode) {
+        lbEl.innerHTML = `
+          <div class="rounded-2xl bg-purple-50 border-2 border-purple-200 p-6 text-center space-y-2.5">
+            <div class="w-12 h-12 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center mx-auto text-2xl">
+              🔒
+            </div>
+            <h4 class="font-black text-base text-purple-950">終盤戦シークレットモード！</h4>
+            <p class="text-xs text-purple-800 leading-relaxed">
+              ラスト2問は現在の順位と累計得点が非公開になります。<br />運命の最終結果発表をお楽しみに！
+            </p>
           </div>
-          <span class="font-mono font-black text-base text-indigo-600">${t.score || 0} pt</span>
-        </div>
-      `).join('');
+        `;
+      } else {
+        const ranked = [...state.teams].sort((a, b) => (b.score || 0) - (a.score || 0));
+        lbEl.innerHTML = ranked.map((t, idx) => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-full ${idx === 0 ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-700'} text-xs font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="font-extrabold text-sm sm:text-base text-slate-800 truncate">${escapeHtml(t.name)}</span>
+            </div>
+            <span class="font-mono font-black text-base text-indigo-600 shrink-0 ml-2">${t.score || 0} pt</span>
+          </div>
+        `).join('');
+      }
 
       const nextBtn = document.getElementById('btn-next-question');
       if (qIdx + 1 < room.questions.length) {
@@ -1494,7 +1632,7 @@
 
       container.innerHTML = visibleItems.map(({ team, rank, isFirst }) => {
         const badgeStyle = rank === 1
-          ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-200'
+          ? 'bg-amber-400 text-slate-950 ring-4 ring-amber-200'
           : rank === 2
             ? 'bg-slate-300 text-slate-900'
             : rank === 3
@@ -1502,23 +1640,27 @@
               : 'bg-slate-200 text-slate-700';
 
         const cardStyle = isFirst
-          ? 'border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50/70 to-amber-50 shadow-md ring-2 ring-amber-200/80'
-          : 'border-slate-200 bg-slate-50';
+          ? 'border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50/80 to-amber-50 shadow-lg ring-2 ring-amber-300 p-5 sm:p-6'
+          : 'border-slate-200 bg-slate-50 p-4 sm:p-5';
+
+        const teamNameClass = isFirst
+          ? 'font-black text-2xl sm:text-4xl text-slate-950 tracking-tight truncate'
+          : 'font-black text-xl sm:text-3xl text-slate-900 tracking-tight truncate';
 
         const crownLabel = isFirst
-          ? `<span class="ml-2 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400 text-slate-950">CHAMPION</span>`
+          ? `<span class="ml-2 px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-amber-400 text-slate-950 shrink-0">👑 CHAMPION</span>`
           : '';
 
         return `
-          <div class="champion-reveal flex items-center justify-between p-4 rounded-2xl border ${cardStyle}">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <span class="w-10 h-10 rounded-xl ${badgeStyle} font-black text-base flex items-center justify-center shrink-0">
+          <div class="champion-reveal flex items-center justify-between rounded-2xl border ${cardStyle}">
+            <div class="flex items-center gap-4 min-w-0">
+              <span class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${badgeStyle} font-black text-lg sm:text-xl flex items-center justify-center shrink-0">
                 ${rank}位
               </span>
-              <span class="font-extrabold text-base sm:text-lg text-slate-900 truncate">${escapeHtml(team.name)}</span>
+              <span class="${teamNameClass}">${escapeHtml(team.name)}</span>
               ${crownLabel}
             </div>
-            <span class="font-mono font-black text-xl text-indigo-600 shrink-0 ml-2">${team.score || 0} pt</span>
+            <span class="font-mono font-black text-2xl sm:text-3xl text-indigo-600 shrink-0 ml-3">${team.score || 0} pt</span>
           </div>
         `;
       }).join('');
@@ -1534,15 +1676,18 @@
       const room = state.roomData;
       if (!room) return;
 
+      const secretMode = isSecretRankingPhase(room) && room.status !== 'finished';
       const myTeam = state.teams.find(t => t.id === state.teamId);
       document.getElementById('player-team-display').textContent = state.teamName || '---';
-      document.getElementById('player-score-display').textContent = `${myTeam ? (myTeam.score || 0) : 0} pt`;
+      document.getElementById('player-score-display').textContent = secretMode
+        ? '??? pt'
+        : `${myTeam ? (myTeam.score || 0) : 0} pt`;
 
       hideAllPlayerStages();
 
       if (room.status === 'lobby') {
         document.getElementById('player-stage-lobby').classList.remove('hidden');
-      } else if (room.status === 'question') {
+      } else if (room.status === 'reading' || room.status === 'question') {
         document.getElementById('player-stage-question').classList.remove('hidden');
         renderPlayerQuestionContent();
       } else if (room.status === 'result') {
@@ -1560,11 +1705,48 @@
       const q = room.questions[qIdx];
       if (!q) return;
 
+      const isReading = room.status === 'reading';
+
       document.getElementById('player-q-number').textContent = `第${qIdx + 1}問 / 全${room.questions.length}問`;
       document.getElementById('player-q-text').textContent = q.text;
 
-      // 問題が切り替わったタイミングでのみ参加者側メディアDOMを更新
       const playerMediaEl = document.getElementById('player-q-media');
+      const readingWaitEl = document.getElementById('player-reading-wait');
+      const gridEl = document.getElementById('player-choices-grid');
+      const bannerEl = document.getElementById('player-answered-banner');
+      const timerBox = document.getElementById('player-timer-box');
+      const timerLabel = document.getElementById('player-timer-label');
+      const timerEl = document.getElementById('player-timer-text');
+      const timerUnit = document.getElementById('player-timer-unit');
+
+      if (isReading) {
+        if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+        state.lastRenderedStatus = 'reading';
+        state.lastRenderedQuestionIdx = qIdx;
+
+        playerMediaEl.innerHTML = '';
+        playerMediaEl.classList.add('hidden');
+        readingWaitEl.classList.remove('hidden');
+        gridEl.classList.add('hidden');
+        bannerEl.classList.add('hidden');
+
+        timerBox.className = 'flex items-center gap-1.5 bg-amber-500 text-slate-950 px-4 py-2 rounded-xl shadow-xs';
+        timerLabel.className = 'text-xs font-extrabold text-amber-950';
+        timerLabel.textContent = '状態';
+        timerEl.className = 'font-black text-base leading-none';
+        timerEl.textContent = '読み上げ中';
+        timerUnit.classList.add('hidden');
+        return;
+      }
+
+      // 選択肢オープン後
+      readingWaitEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+      timerLabel.className = 'text-xs font-bold text-slate-300';
+      timerLabel.textContent = '残り';
+      timerEl.className = 'font-mono font-black text-2xl leading-none';
+      timerUnit.classList.remove('hidden');
+
       if (state.lastRenderedStatus !== 'question' || state.lastRenderedQuestionIdx !== qIdx) {
         const mediaHtml = renderMediaHtml(q.mediaType, q.mediaUrl, false);
         if (mediaHtml) {
@@ -1577,8 +1759,6 @@
       }
 
       const existingAns = state.answers.find(a => a.questionIndex === qIdx && a.teamId === state.teamId);
-      const gridEl = document.getElementById('player-choices-grid');
-      const bannerEl = document.getElementById('player-answered-banner');
 
       gridEl.innerHTML = q.options.map((opt, idx) => {
         const c = CHOICE_COLORS[idx];
@@ -1702,11 +1882,13 @@
       const summary = room.lastResultSummary;
       if (!summary) return;
 
+      const secretMode = isSecretRankingPhase(room);
       const myRes = summary.breakdown.find(b => b.teamId === state.teamId);
       const iconWrap = document.getElementById('player-res-icon-wrap');
       const titleEl = document.getElementById('player-res-title');
       const subEl = document.getElementById('player-res-subtitle');
       const penaltyBox = document.getElementById('player-res-penalty-box');
+      const secretNote = document.getElementById('player-res-secret-note');
 
       if (state.lastRenderedStatus !== 'result') {
         state.lastRenderedStatus = 'result';
@@ -1724,7 +1906,9 @@
         iconWrap.className = 'w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl font-black bg-emerald-100 text-emerald-600';
         iconWrap.textContent = '○';
         titleEl.textContent = '正解！';
-        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！`;
+        const base = myRes.basePoints ?? myRes.earnedPoints;
+        const bonus = myRes.speedBonus ?? 0;
+        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！（基本${base} + 速度+${bonus}）`;
         if (myRes.isSlowestPenalty) penaltyBox.classList.remove('hidden');
         else penaltyBox.classList.add('hidden');
       } else {
@@ -1735,12 +1919,19 @@
         penaltyBox.classList.add('hidden');
       }
 
-      const ranked = [...state.teams].sort((a, b) => (b.score || 0) - (a.score || 0));
-      const rankIdx = ranked.findIndex(t => t.id === state.teamId);
-      const myTeam = ranked[rankIdx];
+      if (secretMode) {
+        document.getElementById('player-res-rank').textContent = '🔒 非公開';
+        document.getElementById('player-res-total').textContent = '??? pt';
+        secretNote.classList.remove('hidden');
+      } else {
+        const ranked = [...state.teams].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const rankIdx = ranked.findIndex(t => t.id === state.teamId);
+        const myTeam = ranked[rankIdx];
 
-      document.getElementById('player-res-rank').textContent = rankIdx >= 0 ? `${rankIdx + 1}位` : '-';
-      document.getElementById('player-res-total').textContent = `${myTeam ? (myTeam.score || 0) : 0} pt`;
+        document.getElementById('player-res-rank').textContent = rankIdx >= 0 ? `${rankIdx + 1}位` : '-';
+        document.getElementById('player-res-total').textContent = `${myTeam ? (myTeam.score || 0) : 0} pt`;
+        secretNote.classList.add('hidden');
+      }
     }
 
     function renderPlayerFinishedContent() {
@@ -2072,11 +2263,36 @@
       reader.readAsText(file);
     };
 
+    // 第1問開始時はまず 'reading'（問題文のみ表示）にする
     document.getElementById('btn-start-quiz').onclick = async () => {
       if (state.teams.length === 0) {
         showToast('参加チームが0チームです。チームを追加するか参加をお待ちください', 'error');
         return;
       }
+      sfx.readPrompt();
+      state.lastRenderedStatus = null;
+
+      if (isOfflineFallback) {
+        const bundle = getLocalRoom(state.roomId);
+        if (bundle) {
+          bundle.room.status = 'reading';
+          bundle.room.currentQuestionIndex = 0;
+          bundle.room.questionStartedAtMs = 0;
+          bundle.room.lastResultSummary = null;
+          saveLocalRoom(state.roomId, bundle);
+        }
+      } else {
+        await updateDoc(getRoomDocRef(state.roomId), {
+          status: 'reading',
+          currentQuestionIndex: 0,
+          questionStartedAtMs: 0,
+          lastResultSummary: null
+        });
+      }
+    };
+
+    // 司会者の合図で選択肢・メディアを表示してタイマー開始
+    document.getElementById('btn-reveal-choices').onclick = async () => {
       sfx.start();
       state.lastRenderedStatus = null;
 
@@ -2084,17 +2300,13 @@
         const bundle = getLocalRoom(state.roomId);
         if (bundle) {
           bundle.room.status = 'question';
-          bundle.room.currentQuestionIndex = 0;
           bundle.room.questionStartedAtMs = Date.now();
-          bundle.room.lastResultSummary = null;
           saveLocalRoom(state.roomId, bundle);
         }
       } else {
         await updateDoc(getRoomDocRef(state.roomId), {
           status: 'question',
-          currentQuestionIndex: 0,
-          questionStartedAtMs: Date.now(),
-          lastResultSummary: null
+          questionStartedAtMs: Date.now()
         });
       }
     };
@@ -2136,21 +2348,21 @@
       state.lastRenderedStatus = null;
 
       if (nextIdx < room.questions.length) {
-        sfx.start();
+        sfx.readPrompt();
         if (isOfflineFallback) {
           const bundle = getLocalRoom(state.roomId);
           if (bundle) {
-            bundle.room.status = 'question';
+            bundle.room.status = 'reading';
             bundle.room.currentQuestionIndex = nextIdx;
-            bundle.room.questionStartedAtMs = Date.now();
+            bundle.room.questionStartedAtMs = 0;
             bundle.room.lastResultSummary = null;
             saveLocalRoom(state.roomId, bundle);
           }
         } else {
           await updateDoc(getRoomDocRef(state.roomId), {
-            status: 'question',
+            status: 'reading',
             currentQuestionIndex: nextIdx,
-            questionStartedAtMs: Date.now(),
+            questionStartedAtMs: 0,
             lastResultSummary: null
           });
         }
