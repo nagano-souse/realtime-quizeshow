@@ -9,7 +9,7 @@
   <!-- Google Fonts: Inter & Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Inter', 'Noto Sans JP', sans-serif;
@@ -114,7 +114,8 @@
 
       <div class="bg-slate-100/80 rounded-2xl p-4 border border-slate-200/80 text-xs text-slate-600 space-y-1.5">
         <p class="font-bold text-slate-700">回答ルール</p>
-        <p>・制限時間内に4択から1つを選んで回答します。</p>
+        <p>・司会者の読み上げ後、合図とともに4択ボタンが表示されます。</p>
+        <p>・早く正解するほど<strong>スピードボーナス</strong>が加算されます！</p>
         <p>・回答した中で<strong>一番最後</strong>だったチームは、正解しても<strong>得点が半分</strong>になります。</p>
       </div>
     </section>
@@ -139,25 +140,33 @@
         </div>
         <h2 class="text-xl font-extrabold text-slate-900">エントリー完了！</h2>
         <p class="text-sm text-slate-500 leading-relaxed">
-          主催者がクイズを開始するまでそのままお待ちください。<br />問題が始まると自動的に回答ボタンが表示されます。
+          主催者がクイズを開始するまでそのままお待ちください。<br />問題が始まると自動的に画面が切り替わります。
         </p>
       </div>
 
-      <!-- 3-B. 回答画面 (QUESTION) -->
+      <!-- 3-B. 回答画面 (READING & QUESTION) -->
       <div id="player-stage-question" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between gap-3">
           <span id="player-q-number" class="font-extrabold text-emerald-600 text-sm">第1問</span>
           <div id="player-timer-box" class="flex items-center gap-1.5 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-xs transition-colors duration-200">
-            <span class="text-xs font-bold text-slate-300">残り</span>
+            <span id="player-timer-label" class="text-xs font-bold text-slate-300">残り</span>
             <span id="player-timer-text" class="font-mono font-black text-2xl leading-none">20</span>
-            <span class="text-xs font-bold text-slate-300">秒</span>
+            <span id="player-timer-unit" class="text-xs font-bold text-slate-300">秒</span>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <p id="player-q-text" class="text-sm font-bold text-slate-800 leading-snug">問題文</p>
+          <p id="player-q-text" class="text-base font-extrabold text-slate-900 leading-snug">問題文</p>
           <!-- 参加者用メディア表示エリア -->
           <div id="player-q-media" class="hidden mt-3 flex justify-center"></div>
+        </div>
+
+        <!-- 司会者読み上げ中の待機メッセージ -->
+        <div id="player-reading-wait" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2 animate-pop">
+          <p class="text-base font-extrabold text-amber-900">🎙️ 司会者が問題文を読み上げています</p>
+          <p class="text-xs text-amber-800 leading-relaxed">
+            まずは問題文をよくお読みください。<br />合図とともに4択ボタンが表示されます！
+          </p>
         </div>
 
         <div id="player-choices-grid" class="grid grid-cols-1 gap-3"></div>
@@ -175,7 +184,7 @@
         </div>
         <div>
           <h2 id="player-res-title" class="text-2xl font-black text-slate-900">正解！</h2>
-          <p id="player-res-subtitle" class="text-sm text-slate-500 mt-1">+100 pt 獲得</p>
+          <p id="player-res-subtitle" class="text-sm font-bold text-slate-600 mt-1">+100 pt 獲得</p>
         </div>
 
         <div id="player-res-penalty-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-900 text-xs font-bold leading-relaxed">
@@ -193,6 +202,9 @@
             <span id="player-res-total" class="text-xl font-black text-emerald-600">100 pt</span>
           </div>
         </div>
+        <p id="player-res-secret-note" class="hidden text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 rounded-xl p-2.5">
+          🔒 終盤戦のため、順位と累計スコアは最終発表まで非公開です！
+        </p>
         <p class="text-xs text-slate-400">主催者が次の問題へ進むのをお待ちください</p>
       </div>
 
@@ -225,14 +237,14 @@
     // =========================================================================
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'live-quiz-default';
 
-   let firebaseConfig = {
-       apiKey: "AIzaSyC73IMqjuRgSq0fG8wxILLWfFMbFpRRIpE",
-  authDomain: "realtime-quizeshow.firebaseapp.com",
-  projectId: "realtime-quizeshow",
-  storageBucket: "realtime-quizeshow.firebasestorage.app",
-  messagingSenderId: "641965081517",
-  appId: "1:641965081517:web:b7e7b5579886273f2cd724",
-  measurementId: "G-VW3T0JSFYL"
+    let firebaseConfig = {
+      apiKey: "AIzaSyC73IMqjuRgSq0fG8wxILLWfFMbFpRRIpE",
+      authDomain: "realtime-quizeshow.firebaseapp.com",
+      projectId: "realtime-quizeshow",
+      storageBucket: "realtime-quizeshow.firebasestorage.app",
+      messagingSenderId: "641965081517",
+      appId: "1:641965081517:web:b7e7b5579886273f2cd724",
+      measurementId: "G-VW3T0JSFYL"
     };
 
     try {
@@ -287,6 +299,13 @@
       { bg: 'bg-amber-500', hover: 'hover:bg-amber-600' },
       { bg: 'bg-emerald-500', hover: 'hover:bg-emerald-600' }
     ];
+
+    function isSecretRankingPhase(room) {
+      if (!room || !Array.isArray(room.questions)) return false;
+      const total = room.questions.length;
+      if (total <= 1) return false;
+      return room.currentQuestionIndex >= Math.max(0, total - 2);
+    }
 
     let state = {
       roomId: null,
@@ -610,15 +629,18 @@
       const room = state.roomData;
       if (!room) return;
 
+      const secretMode = isSecretRankingPhase(room) && room.status !== 'finished';
       const myTeam = state.teams.find(t => t.id === state.teamId);
       document.getElementById('player-team-display').textContent = state.teamName || '---';
-      document.getElementById('player-score-display').textContent = `${myTeam ? (myTeam.score || 0) : 0} pt`;
+      document.getElementById('player-score-display').textContent = secretMode
+        ? '??? pt'
+        : `${myTeam ? (myTeam.score || 0) : 0} pt`;
 
       hideAllPlayerStages();
 
       if (room.status === 'lobby') {
         document.getElementById('player-stage-lobby').classList.remove('hidden');
-      } else if (room.status === 'question') {
+      } else if (room.status === 'reading' || room.status === 'question') {
         document.getElementById('player-stage-question').classList.remove('hidden');
         renderPlayerQuestionContent();
       } else if (room.status === 'result') {
@@ -636,11 +658,48 @@
       const q = room.questions[qIdx];
       if (!q) return;
 
+      const isReading = room.status === 'reading';
+
       document.getElementById('player-q-number').textContent = `第${qIdx + 1}問 / 全${room.questions.length}問`;
       document.getElementById('player-q-text').textContent = q.text;
 
-      // 問題が切り替わったタイミングでのみメディアDOMを更新
       const playerMediaEl = document.getElementById('player-q-media');
+      const readingWaitEl = document.getElementById('player-reading-wait');
+      const gridEl = document.getElementById('player-choices-grid');
+      const bannerEl = document.getElementById('player-answered-banner');
+      const timerBox = document.getElementById('player-timer-box');
+      const timerLabel = document.getElementById('player-timer-label');
+      const timerEl = document.getElementById('player-timer-text');
+      const timerUnit = document.getElementById('player-timer-unit');
+
+      if (isReading) {
+        if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+        state.lastRenderedStatus = 'reading';
+        state.lastRenderedQuestionIdx = qIdx;
+
+        playerMediaEl.innerHTML = '';
+        playerMediaEl.classList.add('hidden');
+        readingWaitEl.classList.remove('hidden');
+        gridEl.classList.add('hidden');
+        bannerEl.classList.add('hidden');
+
+        timerBox.className = 'flex items-center gap-1.5 bg-amber-500 text-slate-950 px-4 py-2 rounded-xl shadow-xs';
+        timerLabel.className = 'text-xs font-extrabold text-amber-950';
+        timerLabel.textContent = '状態';
+        timerEl.className = 'font-black text-base leading-none';
+        timerEl.textContent = '読み上げ中';
+        timerUnit.classList.add('hidden');
+        return;
+      }
+
+      // 選択肢オープン後
+      readingWaitEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+      timerLabel.className = 'text-xs font-bold text-slate-300';
+      timerLabel.textContent = '残り';
+      timerEl.className = 'font-mono font-black text-2xl leading-none';
+      timerUnit.classList.remove('hidden');
+
       if (state.lastRenderedStatus !== 'question' || state.lastRenderedQuestionIdx !== qIdx) {
         const mediaHtml = renderMediaHtml(q.mediaType, q.mediaUrl);
         if (mediaHtml) {
@@ -653,8 +712,6 @@
       }
 
       const existingAns = state.answers.find(a => a.questionIndex === qIdx && a.teamId === state.teamId);
-      const gridEl = document.getElementById('player-choices-grid');
-      const bannerEl = document.getElementById('player-answered-banner');
 
       gridEl.innerHTML = q.options.map((opt, idx) => {
         const c = CHOICE_COLORS[idx];
@@ -778,11 +835,13 @@
       const summary = room.lastResultSummary;
       if (!summary) return;
 
+      const secretMode = isSecretRankingPhase(room);
       const myRes = summary.breakdown.find(b => b.teamId === state.teamId);
       const iconWrap = document.getElementById('player-res-icon-wrap');
       const titleEl = document.getElementById('player-res-title');
       const subEl = document.getElementById('player-res-subtitle');
       const penaltyBox = document.getElementById('player-res-penalty-box');
+      const secretNote = document.getElementById('player-res-secret-note');
 
       if (state.lastRenderedStatus !== 'result') {
         state.lastRenderedStatus = 'result';
@@ -800,7 +859,9 @@
         iconWrap.className = 'w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl font-black bg-emerald-100 text-emerald-600';
         iconWrap.textContent = '○';
         titleEl.textContent = '正解！';
-        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！`;
+        const base = myRes.basePoints ?? myRes.earnedPoints;
+        const bonus = myRes.speedBonus ?? 0;
+        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！（基本${base} + 速度+${bonus}）`;
         if (myRes.isSlowestPenalty) penaltyBox.classList.remove('hidden');
         else penaltyBox.classList.add('hidden');
       } else {
@@ -811,12 +872,19 @@
         penaltyBox.classList.add('hidden');
       }
 
-      const ranked = [...state.teams].sort((a, b) => (b.score || 0) - (a.score || 0));
-      const rankIdx = ranked.findIndex(t => t.id === state.teamId);
-      const myTeam = ranked[rankIdx];
+      if (secretMode) {
+        document.getElementById('player-res-rank').textContent = '🔒 非公開';
+        document.getElementById('player-res-total').textContent = '??? pt';
+        secretNote.classList.remove('hidden');
+      } else {
+        const ranked = [...state.teams].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const rankIdx = ranked.findIndex(t => t.id === state.teamId);
+        const myTeam = ranked[rankIdx];
 
-      document.getElementById('player-res-rank').textContent = rankIdx >= 0 ? `${rankIdx + 1}位` : '-';
-      document.getElementById('player-res-total').textContent = `${myTeam ? (myTeam.score || 0) : 0} pt`;
+        document.getElementById('player-res-rank').textContent = rankIdx >= 0 ? `${rankIdx + 1}位` : '-';
+        document.getElementById('player-res-total').textContent = `${myTeam ? (myTeam.score || 0) : 0} pt`;
+        secretNote.classList.add('hidden');
+      }
     }
 
     function renderPlayerFinishedContent() {
