@@ -237,8 +237,13 @@
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
               <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
                 <div>
-                  <h2 class="text-lg font-bold text-slate-900">出題クイズ設定</h2>
-                  <p class="text-sm text-slate-500">現在 <strong id="host-question-count" class="text-indigo-600">0</strong> 問登録されています</p>
+                  <div class="flex items-center gap-2">
+                    <h2 class="text-lg font-bold text-slate-900">出題クイズ設定</h2>
+                    <span id="host-saved-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      ブラウザ保存済み
+                    </span>
+                  </div>
+                  <p class="text-sm text-slate-500 mt-0.5">現在 <strong id="host-question-count" class="text-indigo-600">0</strong> 問登録されています</p>
                 </div>
                 <button id="btn-open-editor" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition flex items-center gap-2 cursor-pointer">
                   <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -328,9 +333,12 @@
               <span id="host-res-q-label" class="text-xs font-bold text-indigo-600 uppercase tracking-wider">第1問 結果発表</span>
               <h2 id="host-res-q-text" class="text-lg sm:text-2xl font-bold text-slate-800 mt-1">問題文</h2>
             </div>
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-3 shrink-0">
-              <span class="text-xs font-bold text-emerald-700 block">正解</span>
-              <span id="host-res-correct-answer" class="text-lg sm:text-xl font-black text-emerald-900">A. 選択肢</span>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-3 shrink-0 flex items-center gap-3">
+              <img id="host-res-correct-img" src="" alt="" class="hidden w-14 h-14 rounded-lg object-cover border border-emerald-300 bg-white shrink-0" />
+              <div>
+                <span class="text-xs font-bold text-emerald-700 block">正解</span>
+                <span id="host-res-correct-answer" class="text-lg sm:text-xl font-black text-emerald-900">A. 選択肢</span>
+              </div>
             </div>
           </div>
 
@@ -395,12 +403,13 @@
     <!-- ===================================================================== -->
     <div id="editor-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
       <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 animate-pop">
-        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div>
             <h3 class="text-lg font-extrabold text-slate-900">クイズ問題の作成・編集</h3>
-            <p class="text-xs text-slate-500">問題の追加・並べ替え・JSONでの保存/読込ができます</p>
+            <p class="text-xs text-slate-500">保存するとこのブラウザに自動記憶され、次回からもそのまま使えます</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-reset-default-questions" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 transition cursor-pointer">初期問題に戻す</button>
             <button id="btn-export-json" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">JSON出力</button>
             <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
               JSON読込
@@ -644,6 +653,8 @@
       { bg: 'bg-emerald-500', hover: 'hover:bg-emerald-600' }
     ];
 
+    const SAVED_QUESTIONS_STORAGE_KEY = 'livequiz_saved_questions_v1';
+
     const DEFAULT_QUESTIONS = [
       {
         id: 'q_sample_1',
@@ -651,6 +662,7 @@
         mediaType: 'none',
         mediaUrl: '',
         options: ['岩手県', '北海道', '長野県', '福島県'],
+        optionImages: ['', '', '', ''],
         correctIndex: 1,
         timeLimit: 15,
         points: 100
@@ -661,6 +673,7 @@
         mediaType: 'none',
         mediaUrl: '',
         options: ['Carbon Copy', 'Check Copy', 'Clear Communication', 'Client Contact'],
+        optionImages: ['', '', '', ''],
         correctIndex: 0,
         timeLimit: 20,
         points: 100
@@ -671,13 +684,61 @@
         mediaType: 'none',
         mediaUrl: '',
         options: ['金星', '火星', '水星', '木星'],
+        optionImages: ['', '', '', ''],
         correctIndex: 2,
         timeLimit: 15,
         points: 100
       }
     ];
 
-    // ラスト2問かどうか判定（例: 全5問なら index 3, 4 / 全3問なら index 1, 2）
+    function normalizeQuestionsArray(rawList) {
+      if (!Array.isArray(rawList) || rawList.length === 0) return null;
+      return rawList.map((q, i) => ({
+        id: q.id || `q_${i}_${Date.now()}`,
+        text: String(q.text || ''),
+        mediaType: ['none', 'image', 'video'].includes(q.mediaType) ? q.mediaType : 'none',
+        mediaUrl: String(q.mediaUrl || ''),
+        options: Array.isArray(q.options) && q.options.length === 4 ? q.options.map(v => String(v ?? '')) : ['', '', '', ''],
+        optionImages: Array.isArray(q.optionImages) && q.optionImages.length === 4 ? q.optionImages.map(v => String(v ?? '')) : ['', '', '', ''],
+        correctIndex: typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < 4 ? q.correctIndex : 0,
+        timeLimit: Math.max(5, Number(q.timeLimit) || 15),
+        points: Math.max(10, Number(q.points) || 100)
+      }));
+    }
+
+    function loadSavedQuestionsFromBrowser() {
+      try {
+        const raw = localStorage.getItem(SAVED_QUESTIONS_STORAGE_KEY);
+        if (!raw) return { questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)), isCustomSaved: false };
+        const parsed = JSON.parse(raw);
+        const normalized = normalizeQuestionsArray(parsed);
+        if (normalized && normalized.length > 0) {
+          return { questions: normalized, isCustomSaved: true };
+        }
+      } catch (e) {
+        console.warn('Failed to load saved questions:', e);
+      }
+      return { questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)), isCustomSaved: false };
+    }
+
+    function saveQuestionsToBrowser(questions) {
+      try {
+        localStorage.setItem(SAVED_QUESTIONS_STORAGE_KEY, JSON.stringify(questions));
+        return true;
+      } catch (e) {
+        console.warn('Failed to save questions to localStorage:', e);
+        return false;
+      }
+    }
+
+    function hasSavedQuestionsInBrowser() {
+      try {
+        return Boolean(localStorage.getItem(SAVED_QUESTIONS_STORAGE_KEY));
+      } catch (e) {
+        return false;
+      }
+    }
+
     function isSecretRankingPhase(room) {
       if (!room || !Array.isArray(room.questions)) return false;
       const total = room.questions.length;
@@ -940,13 +1001,14 @@
       try {
         sfx.tap();
         const roomId = generateRoomCode();
+        const { questions: loadedQuestions } = loadSavedQuestionsFromBrowser();
         const initialRoomData = {
           roomId,
           hostUid: currentUser ? currentUser.uid : 'local_host',
           status: 'lobby',
           currentQuestionIndex: 0,
           questionStartedAtMs: 0,
-          questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+          questions: loadedQuestions,
           lastResultSummary: null
         };
 
@@ -1167,6 +1229,11 @@
       document.getElementById('host-team-count').textContent = `${teams.length}チーム`;
       document.getElementById('host-question-count').textContent = questions.length;
 
+      const savedBadge = document.getElementById('host-saved-badge');
+      if (savedBadge) {
+        savedBadge.classList.toggle('hidden', !hasSavedQuestionsInBrowser());
+      }
+
       const listEl = document.getElementById('host-team-list');
       if (teams.length === 0) {
         listEl.innerHTML = `<div class="col-span-full flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl p-6">参加チームの入室を待っています...（右上の「テスト用ダミーチーム追加」ですぐにお試しもできます）</div>`;
@@ -1248,7 +1315,6 @@
         return;
       }
 
-      // 選択肢オープン後 (question ステータス)
       readingPill.classList.add('hidden');
       readingControls.classList.add('hidden');
       optsContainer.classList.remove('hidden');
@@ -1268,8 +1334,32 @@
         }
       }
 
+      const optImgs = Array.isArray(q.optionImages) ? q.optionImages : ['', '', '', ''];
       optsContainer.innerHTML = q.options.map((opt, idx) => {
         const c = CHOICE_COLORS[idx];
+        const imgUrl = (optImgs[idx] || '').trim();
+        const textHtml = opt && opt.trim()
+          ? `<span class="font-bold text-lg sm:text-xl text-slate-800">${escapeHtml(opt)}</span>`
+          : '';
+
+        if (imgUrl) {
+          return `
+            <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 flex flex-col gap-3 shadow-2xs animate-pop">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl ${c.bg} text-white font-black text-lg flex items-center justify-center shrink-0">
+                  ${CHOICE_LABELS[idx]}
+                </span>
+                ${textHtml}
+              </div>
+              <div class="w-full h-40 sm:h-44 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center overflow-hidden p-2">
+                <img src="${escapeHtml(imgUrl)}" alt="選択肢${CHOICE_LABELS[idx]}"
+                  onerror="this.onerror=null;this.src='https://placehold.co/320x200/e2e8f0/475569?text=No+Image';"
+                  class="max-h-full max-w-full object-contain rounded-lg" />
+              </div>
+            </div>
+          `;
+        }
+
         return `
           <div class="bg-white border-2 border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-2xs animate-pop">
             <span class="w-11 h-11 rounded-xl ${c.bg} text-white font-black text-xl flex items-center justify-center shrink-0">
@@ -1371,7 +1461,6 @@
         ? currentAnswers[currentAnswers.length - 1].teamId
         : null;
 
-      // スピードボーナス上限: 基本配点の30%（例: 100ptなら最大+30pt）
       const maxSpeedBonus = Math.max(10, Math.round(q.points * 0.3));
 
       const breakdown = [];
@@ -1472,11 +1561,23 @@
       if (!q || !summary) return;
 
       const secretMode = isSecretRankingPhase(room);
+      const optImgs = Array.isArray(q.optionImages) ? q.optionImages : ['', '', '', ''];
+      const correctImgUrl = (optImgs[q.correctIndex] || '').trim();
+      const correctLabelText = q.options[q.correctIndex] ? `. ${q.options[q.correctIndex]}` : '';
 
       document.getElementById('host-res-q-label').textContent = `第${qIdx + 1}問 結果発表`;
       document.getElementById('host-res-q-text').textContent = q.text;
       document.getElementById('host-res-correct-answer').textContent =
-        `${CHOICE_LABELS[q.correctIndex]}. ${q.options[q.correctIndex]}`;
+        `${CHOICE_LABELS[q.correctIndex]}${correctLabelText}`;
+
+      const correctImgEl = document.getElementById('host-res-correct-img');
+      if (correctImgUrl) {
+        correctImgEl.src = correctImgUrl;
+        correctImgEl.classList.remove('hidden');
+      } else {
+        correctImgEl.src = '';
+        correctImgEl.classList.add('hidden');
+      }
 
       const counts = [0, 0, 0, 0];
       summary.breakdown.forEach(item => {
@@ -1489,13 +1590,15 @@
       distEl.innerHTML = q.options.map((opt, idx) => {
         const isCorrect = idx === q.correctIndex;
         const borderClass = isCorrect ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-200' : 'border-slate-200 bg-slate-50';
+        const thumbUrl = (optImgs[idx] || '').trim();
         return `
-          <div class="rounded-xl p-3 border ${borderClass} flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-1">
+          <div class="rounded-xl p-3 border ${borderClass} flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between">
               <span class="text-xs font-black ${isCorrect ? 'text-emerald-700' : 'text-slate-500'}">${CHOICE_LABELS[idx]} ${isCorrect ? '★正解' : ''}</span>
               <span class="text-sm font-black text-slate-900">${counts[idx]}票</span>
             </div>
-            <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(opt)}</p>
+            ${thumbUrl ? `<img src="${escapeHtml(thumbUrl)}" alt="" class="w-full h-16 object-contain rounded-lg bg-white border border-slate-100" />` : ''}
+            ${opt ? `<p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(opt)}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -1739,7 +1842,6 @@
         return;
       }
 
-      // 選択肢オープン後
       readingWaitEl.classList.add('hidden');
       gridEl.classList.remove('hidden');
       timerLabel.className = 'text-xs font-bold text-slate-300';
@@ -1759,12 +1861,40 @@
       }
 
       const existingAns = state.answers.find(a => a.questionIndex === qIdx && a.teamId === state.teamId);
+      const optImgs = Array.isArray(q.optionImages) ? q.optionImages : ['', '', '', ''];
+      const hasAnyOptionImg = optImgs.some(u => u && u.trim());
+
+      gridEl.className = hasAnyOptionImg ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3';
 
       gridEl.innerHTML = q.options.map((opt, idx) => {
         const c = CHOICE_COLORS[idx];
         const isSelected = existingAns && existingAns.choiceIndex === idx;
         const opacityClass = existingAns && !isSelected ? 'opacity-40' : '';
         const ringClass = isSelected ? 'ring-4 ring-slate-900' : '';
+        const imgUrl = (optImgs[idx] || '').trim();
+
+        if (hasAnyOptionImg) {
+          return `
+            <button
+              data-choice-idx="${idx}"
+              ${existingAns ? 'disabled' : ''}
+              class="choice-btn w-full p-2.5 rounded-2xl ${c.bg} ${!existingAns ? c.hover : ''} text-white font-bold flex flex-col items-center gap-2 shadow-sm ${opacityClass} ${ringClass} cursor-pointer">
+              <div class="w-full flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-white/25 flex items-center justify-center font-black text-sm shrink-0">
+                  ${CHOICE_LABELS[idx]}
+                </span>
+                ${opt ? `<span class="text-xs leading-tight text-left line-clamp-2">${escapeHtml(opt)}</span>` : ''}
+              </div>
+              ${imgUrl ? `
+                <div class="w-full h-24 rounded-xl bg-white/95 flex items-center justify-center overflow-hidden p-1">
+                  <img src="${escapeHtml(imgUrl)}" alt="${CHOICE_LABELS[idx]}"
+                    onerror="this.onerror=null;this.src='https://placehold.co/200x150/e2e8f0/475569?text=No+Img';"
+                    class="max-h-full max-w-full object-contain rounded-md" />
+                </div>
+              ` : `<div class="w-full h-24 rounded-xl bg-white/10 flex items-center justify-center text-xs text-white/80">画像なし</div>`}
+            </button>
+          `;
+        }
 
         return `
           <button
@@ -1945,7 +2075,7 @@
 
     function openQuestionEditor() {
       const currentQuestions = state.roomData?.questions || [];
-      state.editorDraftQuestions = JSON.parse(JSON.stringify(currentQuestions));
+      state.editorDraftQuestions = normalizeQuestionsArray(JSON.parse(JSON.stringify(currentQuestions))) || [];
       renderEditorList();
       const modal = document.getElementById('editor-modal');
       modal.classList.remove('hidden');
@@ -1968,7 +2098,9 @@
         return;
       }
 
-      listEl.innerHTML = questions.map((q, idx) => `
+      listEl.innerHTML = questions.map((q, idx) => {
+        const optImgs = Array.isArray(q.optionImages) ? q.optionImages : ['', '', '', ''];
+        return `
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-extrabold text-sm text-indigo-600">第 ${idx + 1} 問</span>
@@ -1985,10 +2117,10 @@
               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:border-indigo-500 outline-none">${escapeHtml(q.text)}</textarea>
           </div>
 
-          <!-- 画像・動画設定エリア -->
+          <!-- 問題文の添付メディア -->
           <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-xs font-bold text-slate-700">添付メディア（任意：画像 / 動画）</label>
+              <label class="text-xs font-bold text-slate-700">問題文の添付メディア（任意：画像 / 動画）</label>
               <select data-q-media-type="${idx}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-slate-700 outline-none">
                 <option value="none" ${(q.mediaType || 'none') === 'none' ? 'selected' : ''}>なし（テキストのみ）</option>
                 <option value="image" ${q.mediaType === 'image' ? 'selected' : ''}>画像を表示</option>
@@ -2000,27 +2132,32 @@
                 <input type="text" data-q-media-url="${idx}" value="${escapeHtml(q.mediaUrl || '')}"
                   placeholder="${q.mediaType === 'image' ? '画像のURL（例: https://...jpg または images/q1.png）' : 'YouTubeのURL または MP4動画のURL'}"
                   class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" />
-                <p class="text-[11px] text-slate-400 mt-1">
-                  ${q.mediaType === 'image'
-                    ? '※Web上の画像URL、またはGitHubにアップロードした相対パス（例: images/photo.jpg）が使えます'
-                    : '※YouTubeの共有URL（youtu.be/...）やMP4ファイルのURLを貼り付けてください'}
-                </p>
               </div>
             ` : ''}
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${[0, 1, 2, 3].map(optIdx => `
-              <div class="flex items-center gap-2 bg-white p-2 rounded-xl border ${q.correctIndex === optIdx ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-slate-200'}">
-                <input type="radio" name="correct_${idx}" value="${optIdx}" ${q.correctIndex === optIdx ? 'checked' : ''}
-                  data-q-correct="${idx}" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="これを正解にする" />
-                <span class="font-black text-xs text-slate-500 w-4">${CHOICE_LABELS[optIdx]}</span>
-                <input type="text" data-q-opt="${idx}_${optIdx}" value="${escapeHtml(q.options[optIdx] || '')}" placeholder="選択肢 ${CHOICE_LABELS[optIdx]}"
-                  class="w-full text-sm outline-none bg-transparent font-medium" />
-              </div>
-            `).join('')}
+          <!-- 4択のテキスト＆画像URL -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-600">4択の選択肢（テキスト または 画像URL、両方の設定も可）</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${[0, 1, 2, 3].map(optIdx => `
+                <div class="bg-white p-3 rounded-xl border ${q.correctIndex === optIdx ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-slate-200'} space-y-2">
+                  <div class="flex items-center gap-2">
+                    <input type="radio" name="correct_${idx}" value="${optIdx}" ${q.correctIndex === optIdx ? 'checked' : ''}
+                      data-q-correct="${idx}" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="これを正解にする" />
+                    <span class="font-black text-xs text-slate-600 w-4">${CHOICE_LABELS[optIdx]}</span>
+                    <input type="text" data-q-opt="${idx}_${optIdx}" value="${escapeHtml(q.options[optIdx] || '')}" placeholder="選択肢 ${CHOICE_LABELS[optIdx]} のテキスト"
+                      class="w-full text-sm outline-none bg-transparent font-medium border-b border-slate-100 pb-0.5 focus:border-indigo-400" />
+                  </div>
+                  <div class="pl-6">
+                    <input type="text" data-q-opt-img="${idx}_${optIdx}" value="${escapeHtml(optImgs[optIdx] || '')}" placeholder="画像URL（任意: https://...jpg / images/a.png）"
+                      class="w-full text-[11px] font-mono text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 outline-none focus:border-indigo-400" />
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <p class="text-[11px] text-slate-400">※左側の丸ボタンにチェックを入れたものが「正解」になります（画像URLを入れる場合はテキスト空欄でもOKです）</p>
           </div>
-          <p class="text-[11px] text-slate-400">※左側の丸ボタンにチェックを入れたものが「正解」になります</p>
 
           <div class="grid grid-cols-2 gap-4 pt-1">
             <div>
@@ -2035,7 +2172,8 @@
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       listEl.querySelectorAll('[data-q-text]').forEach(el => {
         el.oninput = () => {
@@ -2061,6 +2199,15 @@
         el.oninput = () => {
           const [qi, oi] = el.getAttribute('data-q-opt').split('_').map(Number);
           state.editorDraftQuestions[qi].options[oi] = el.value;
+        };
+      });
+      listEl.querySelectorAll('[data-q-opt-img]').forEach(el => {
+        el.oninput = () => {
+          const [qi, oi] = el.getAttribute('data-q-opt-img').split('_').map(Number);
+          if (!Array.isArray(state.editorDraftQuestions[qi].optionImages)) {
+            state.editorDraftQuestions[qi].optionImages = ['', '', '', ''];
+          }
+          state.editorDraftQuestions[qi].optionImages[oi] = el.value;
         };
       });
       listEl.querySelectorAll('[data-q-correct]').forEach(el => {
@@ -2122,13 +2269,20 @@
           showToast(`第${i + 1}問の問題文が空です`, 'error');
           return;
         }
-        if (qs[i].options.some(o => !o.trim())) {
-          showToast(`第${i + 1}問の選択肢をすべて入力してください`, 'error');
-          return;
+        const optImgs = Array.isArray(qs[i].optionImages) ? qs[i].optionImages : ['', '', '', ''];
+        for (let j = 0; j < 4; j++) {
+          const hasText = Boolean((qs[i].options[j] || '').trim());
+          const hasImg = Boolean((optImgs[j] || '').trim());
+          if (!hasText && !hasImg) {
+            showToast(`第${i + 1}問の選択肢${CHOICE_LABELS[j]}にテキストか画像URLを入力してください`, 'error');
+            return;
+          }
         }
       }
 
       try {
+        saveQuestionsToBrowser(qs);
+
         if (isOfflineFallback) {
           const bundle = getLocalRoom(state.roomId);
           if (bundle) {
@@ -2139,7 +2293,7 @@
           await updateDoc(getRoomDocRef(state.roomId), { questions: qs });
         }
         closeQuestionEditor();
-        showToast('問題リストを保存しました！', 'success');
+        showToast('問題を保存し、このブラウザに自動記憶しました！', 'success');
       } catch (err) {
         console.error(err);
         showToast('問題の保存に失敗しました', 'error');
@@ -2209,6 +2363,15 @@
     document.getElementById('btn-cancel-editor').onclick = closeQuestionEditor;
     document.getElementById('btn-save-questions').onclick = saveEditorQuestions;
 
+    document.getElementById('btn-reset-default-questions').onclick = () => {
+      showConfirm('初期問題にリセット', '保存されている問題を削除して、最初の例題3問に戻しますか？', () => {
+        try { localStorage.removeItem(SAVED_QUESTIONS_STORAGE_KEY); } catch (e) {}
+        state.editorDraftQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        renderEditorList();
+        showToast('初期の例題3問に戻しました（「変更を保存する」で確定します）');
+      });
+    };
+
     document.getElementById('btn-add-question').onclick = () => {
       state.editorDraftQuestions.push({
         id: 'q_' + Date.now(),
@@ -2216,6 +2379,7 @@
         mediaType: 'none',
         mediaUrl: '',
         options: ['', '', '', ''],
+        optionImages: ['', '', '', ''],
         correctIndex: 0,
         timeLimit: 15,
         points: 100
@@ -2242,17 +2406,9 @@
       reader.onload = (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (!Array.isArray(parsed)) throw new Error('Invalid format');
-          state.editorDraftQuestions = parsed.map((q, i) => ({
-            id: q.id || `imported_${i}_${Date.now()}`,
-            text: String(q.text || ''),
-            mediaType: ['none', 'image', 'video'].includes(q.mediaType) ? q.mediaType : 'none',
-            mediaUrl: String(q.mediaUrl || ''),
-            options: Array.isArray(q.options) && q.options.length === 4 ? q.options.map(String) : ['', '', '', ''],
-            correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
-            timeLimit: Number(q.timeLimit) || 15,
-            points: Number(q.points) || 100
-          }));
+          const normalized = normalizeQuestionsArray(parsed);
+          if (!normalized) throw new Error('Invalid format');
+          state.editorDraftQuestions = normalized;
           renderEditorList();
           showToast(`${state.editorDraftQuestions.length}問の問題を読み込みました`, 'success');
         } catch (err) {
@@ -2263,7 +2419,6 @@
       reader.readAsText(file);
     };
 
-    // 第1問開始時はまず 'reading'（問題文のみ表示）にする
     document.getElementById('btn-start-quiz').onclick = async () => {
       if (state.teams.length === 0) {
         showToast('参加チームが0チームです。チームを追加するか参加をお待ちください', 'error');
@@ -2291,7 +2446,6 @@
       }
     };
 
-    // 司会者の合図で選択肢・メディアを表示してタイマー開始
     document.getElementById('btn-reveal-choices').onclick = async () => {
       sfx.start();
       state.lastRenderedStatus = null;
