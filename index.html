@@ -2499,6 +2499,77 @@
     document.getElementById('btn-cancel-editor').onclick = closeQuestionEditor;
     document.getElementById('btn-save-questions').onclick = saveEditorQuestions;
 
+    document.getElementById('btn-export-json').onclick = () => {
+      try {
+        sfx.tap();
+        const exportPayload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          practiceQuestion: state.editorDraftPractice || loadSavedPracticeFromBrowser(),
+          questions: state.editorDraftQuestions || []
+        };
+        const jsonStr = JSON.stringify(exportPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `livequiz_questions_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('問題データをJSONファイルとしてダウンロードしました！', 'success');
+      } catch (err) {
+        console.error('JSON export failed:', err);
+        showToast('JSON出力に失敗しました', 'error');
+      }
+    };
+
+    document.getElementById('input-import-json').onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || ''));
+          let importedQuestions = null;
+          let importedPractice = null;
+
+          if (Array.isArray(parsed)) {
+            importedQuestions = normalizeQuestionsArray(parsed);
+          } else if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.questions)) {
+              importedQuestions = normalizeQuestionsArray(parsed.questions);
+            }
+            if (parsed.practiceQuestion && typeof parsed.practiceQuestion === 'object') {
+              importedPractice = normalizeSingleQuestion(parsed.practiceQuestion, 'q_practice');
+            }
+          }
+
+          if (!importedQuestions || importedQuestions.length === 0) {
+            throw new Error('Invalid questions format');
+          }
+
+          state.editorDraftQuestions = importedQuestions;
+          if (importedPractice) {
+            state.editorDraftPractice = importedPractice;
+          }
+          renderEditorList();
+          showToast(`${importedQuestions.length}問の問題JSONを読み込みました（「変更を保存する」で確定します）`, 'success');
+        } catch (err) {
+          console.error('JSON import failed:', err);
+          showToast('JSONファイルの形式が正しくありません', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.onerror = () => {
+        showToast('ファイルの読み込みに失敗しました', 'error');
+        e.target.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
+    };
+
     document.getElementById('btn-reset-default-questions').onclick = () => {
       showConfirm('初期問題にリセット', '保存されている練習問題・本番問題を削除して、最初の例題に戻しますか？', () => {
         try {
