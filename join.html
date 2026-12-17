@@ -300,8 +300,27 @@
       { bg: 'bg-emerald-500', hover: 'hover:bg-emerald-600' }
     ];
 
+    const DEFAULT_PRACTICE_QUESTION = {
+      id: 'q_practice',
+      text: '【練習問題】この中で「一番最初に押す」とスピードボーナスが一番高い正解はどれでしょう？（※ルール確認用）',
+      mediaType: 'none',
+      mediaUrl: '',
+      options: ['A: これを選ぶと正解！', 'B: テスト選択肢B', 'C: テスト選択肢C', 'D: テスト選択肢D'],
+      optionImages: ['', '', '', ''],
+      correctIndex: 0,
+      timeLimit: 20,
+      points: 100
+    };
+
+    function getActiveQuestion(room) {
+      if (!room) return null;
+      if (room.isPractice) return room.practiceQuestion || DEFAULT_PRACTICE_QUESTION;
+      return (room.questions || [])[room.currentQuestionIndex] || null;
+    }
+
     function isSecretRankingPhase(room) {
       if (!room || !Array.isArray(room.questions)) return false;
+      if (room.isPractice) return false;
       const total = room.questions.length;
       if (total <= 1) return false;
       return room.currentQuestionIndex >= Math.max(0, total - 2);
@@ -654,13 +673,16 @@
 
     function renderPlayerQuestionContent() {
       const room = state.roomData;
-      const qIdx = room.currentQuestionIndex;
-      const q = room.questions[qIdx];
+      const isPractice = Boolean(room.isPractice);
+      const qIdx = isPractice ? -1 : room.currentQuestionIndex;
+      const q = getActiveQuestion(room);
       if (!q) return;
 
       const isReading = room.status === 'reading';
 
-      document.getElementById('player-q-number').textContent = `第${qIdx + 1}問 / 全${room.questions.length}問`;
+      document.getElementById('player-q-number').textContent = isPractice
+        ? '🔰 練習問題（本番スコア対象外）'
+        : `第${qIdx + 1}問 / 全${room.questions.length}問`;
       document.getElementById('player-q-text').textContent = q.text;
 
       const playerMediaEl = document.getElementById('player-q-media');
@@ -818,8 +840,9 @@
       const room = state.roomData;
       if (!room || room.status !== 'question') return;
 
-      const qIdx = room.currentQuestionIndex;
-      const q = room.questions[qIdx];
+      const isPractice = Boolean(room.isPractice);
+      const qIdx = isPractice ? -1 : room.currentQuestionIndex;
+      const q = getActiveQuestion(room);
       const elapsedSec = Math.max(0.1, Number(((Date.now() - room.questionStartedAtMs) / 1000).toFixed(2)));
 
       if (elapsedSec > q.timeLimit + 1.0) {
@@ -888,7 +911,8 @@
         titleEl.textContent = '正解！';
         const base = myRes.basePoints ?? myRes.earnedPoints;
         const bonus = myRes.speedBonus ?? 0;
-        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！（基本${base} + 速度+${bonus}）`;
+        const practiceSuffix = summary.isPractice ? '（※練習のため加算なし）' : '';
+        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！（基本${base} + 速度+${bonus}）${practiceSuffix}`;
         if (myRes.isSlowestPenalty) penaltyBox.classList.remove('hidden');
         else penaltyBox.classList.add('hidden');
       } else {

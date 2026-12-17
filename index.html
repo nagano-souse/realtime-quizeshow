@@ -243,7 +243,7 @@
                       ブラウザ保存済み
                     </span>
                   </div>
-                  <p class="text-sm text-slate-500 mt-0.5">現在 <strong id="host-question-count" class="text-indigo-600">0</strong> 問登録されています</p>
+                  <p class="text-sm text-slate-500 mt-0.5">現在 <strong id="host-question-count" class="text-indigo-600">0</strong> 問登録されています（＋練習問題1問）</p>
                 </div>
                 <button id="btn-open-editor" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition flex items-center gap-2 cursor-pointer">
                   <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -251,9 +251,14 @@
                 </button>
               </div>
 
-              <button id="btn-start-quiz" class="w-full py-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-base sm:text-lg shadow-sm transition cursor-pointer">
-                第1問を出題して大会スタート！
-              </button>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="btn-start-practice" class="w-full py-3.5 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:bg-slate-200 disabled:cursor-not-allowed text-amber-950 border border-amber-300 font-extrabold text-sm sm:text-base shadow-2xs transition cursor-pointer">
+                  🔰 練習問題を1問行う
+                </button>
+                <button id="btn-start-quiz" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm sm:text-base shadow-sm transition cursor-pointer">
+                  第1問を出題して大会スタート！
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -265,6 +270,9 @@
           <div class="flex items-center gap-3">
             <span id="host-q-badge" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm">Q1 / 3</span>
             <span id="host-q-points" class="text-sm font-bold text-slate-500">基本配点: 100pt + 速度ボーナス</span>
+            <span id="host-q-practice-badge" class="hidden px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+              🔰 練習問題（本番スコアには加算されません）
+            </span>
             <span id="host-q-secret-badge" class="hidden px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800 border border-purple-200">
               🔒 終盤戦・順位非公開モード
             </span>
@@ -332,6 +340,9 @@
             <div>
               <span id="host-res-q-label" class="text-xs font-bold text-indigo-600 uppercase tracking-wider">第1問 結果発表</span>
               <h2 id="host-res-q-text" class="text-lg sm:text-2xl font-bold text-slate-800 mt-1">問題文</h2>
+              <p id="host-res-practice-note" class="hidden mt-2 inline-block px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+                ※これは練習問題です。スピードボーナスや「一番遅いチームは半分」のルールを確認したら、本番をスタートしましょう！（本番スコアは0ptのままです）
+              </p>
             </div>
             <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-3 shrink-0 flex items-center gap-3">
               <img id="host-res-correct-img" src="" alt="" class="hidden w-14 h-14 rounded-lg object-cover border border-emerald-300 bg-white shrink-0" />
@@ -406,7 +417,7 @@
         <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div>
             <h3 class="text-lg font-extrabold text-slate-900">クイズ問題の作成・編集</h3>
-            <p class="text-xs text-slate-500">保存するとこのブラウザに自動記憶され、次回からもそのまま使えます</p>
+            <p class="text-xs text-slate-500">練習問題と本番問題を保存すると、このブラウザに自動記憶されます</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-reset-default-questions" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 transition cursor-pointer">初期問題に戻す</button>
@@ -422,12 +433,29 @@
         </div>
 
         <div class="p-6 overflow-y-auto flex-1 space-y-6">
-          <div id="editor-questions-list" class="space-y-4"></div>
+          <!-- 練習問題エディタエリア -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300">🔰 練習問題（1問）</span>
+              <span class="text-xs text-slate-500">本番前のルール確認用（スコアには加算されません）</span>
+            </div>
+            <div id="editor-practice-box"></div>
+          </div>
 
-          <button id="btn-add-question" class="w-full py-3.5 rounded-xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 hover:bg-indigo-50/50 text-indigo-600 font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-            <span>新しい問題を追加する</span>
-          </button>
+          <hr class="border-slate-200" />
+
+          <!-- 本番問題リスト -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-indigo-100 text-indigo-800">本番問題リスト</span>
+            </div>
+            <div id="editor-questions-list" class="space-y-4"></div>
+
+            <button id="btn-add-question" class="w-full py-3.5 rounded-xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 hover:bg-indigo-50/50 text-indigo-600 font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+              <span>新しい本番問題を追加する</span>
+            </button>
+          </div>
         </div>
 
         <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex items-center justify-between shrink-0">
@@ -654,6 +682,19 @@
     ];
 
     const SAVED_QUESTIONS_STORAGE_KEY = 'livequiz_saved_questions_v1';
+    const SAVED_PRACTICE_STORAGE_KEY = 'livequiz_saved_practice_v1';
+
+    const DEFAULT_PRACTICE_QUESTION = {
+      id: 'q_practice',
+      text: '【練習問題】この中で「一番最初に押す」とスピードボーナスが一番高い正解はどれでしょう？（※ルール確認用）',
+      mediaType: 'none',
+      mediaUrl: '',
+      options: ['A: これを選ぶと正解！', 'B: テスト選択肢B', 'C: テスト選択肢C', 'D: テスト選択肢D'],
+      optionImages: ['', '', '', ''],
+      correctIndex: 0,
+      timeLimit: 20,
+      points: 100
+    };
 
     const DEFAULT_QUESTIONS = [
       {
@@ -691,10 +732,10 @@
       }
     ];
 
-    function normalizeQuestionsArray(rawList) {
-      if (!Array.isArray(rawList) || rawList.length === 0) return null;
-      return rawList.map((q, i) => ({
-        id: q.id || `q_${i}_${Date.now()}`,
+    function normalizeSingleQuestion(q, fallbackId = 'q_practice') {
+      if (!q || typeof q !== 'object') return null;
+      return {
+        id: q.id || fallbackId,
         text: String(q.text || ''),
         mediaType: ['none', 'image', 'video'].includes(q.mediaType) ? q.mediaType : 'none',
         mediaUrl: String(q.mediaUrl || ''),
@@ -703,7 +744,12 @@
         correctIndex: typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < 4 ? q.correctIndex : 0,
         timeLimit: Math.max(5, Number(q.timeLimit) || 15),
         points: Math.max(10, Number(q.points) || 100)
-      }));
+      };
+    }
+
+    function normalizeQuestionsArray(rawList) {
+      if (!Array.isArray(rawList) || rawList.length === 0) return null;
+      return rawList.map((q, i) => normalizeSingleQuestion(q, `q_${i}_${Date.now()}`));
     }
 
     function loadSavedQuestionsFromBrowser() {
@@ -721,9 +767,23 @@
       return { questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)), isCustomSaved: false };
     }
 
-    function saveQuestionsToBrowser(questions) {
+    function loadSavedPracticeFromBrowser() {
+      try {
+        const raw = localStorage.getItem(SAVED_PRACTICE_STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_PRACTICE_QUESTION));
+        const parsed = JSON.parse(raw);
+        return normalizeSingleQuestion(parsed, 'q_practice') || JSON.parse(JSON.stringify(DEFAULT_PRACTICE_QUESTION));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_PRACTICE_QUESTION));
+      }
+    }
+
+    function saveQuestionsToBrowser(questions, practiceQuestion) {
       try {
         localStorage.setItem(SAVED_QUESTIONS_STORAGE_KEY, JSON.stringify(questions));
+        if (practiceQuestion) {
+          localStorage.setItem(SAVED_PRACTICE_STORAGE_KEY, JSON.stringify(practiceQuestion));
+        }
         return true;
       } catch (e) {
         console.warn('Failed to save questions to localStorage:', e);
@@ -733,7 +793,7 @@
 
     function hasSavedQuestionsInBrowser() {
       try {
-        return Boolean(localStorage.getItem(SAVED_QUESTIONS_STORAGE_KEY));
+        return Boolean(localStorage.getItem(SAVED_QUESTIONS_STORAGE_KEY) || localStorage.getItem(SAVED_PRACTICE_STORAGE_KEY));
       } catch (e) {
         return false;
       }
@@ -741,9 +801,18 @@
 
     function isSecretRankingPhase(room) {
       if (!room || !Array.isArray(room.questions)) return false;
+      if (room.isPractice) return false;
       const total = room.questions.length;
       if (total <= 1) return false;
       return room.currentQuestionIndex >= Math.max(0, total - 2);
+    }
+
+    function getActiveQuestion(room) {
+      if (!room) return null;
+      if (room.isPractice) {
+        return room.practiceQuestion ? normalizeSingleQuestion(room.practiceQuestion, 'q_practice') : DEFAULT_PRACTICE_QUESTION;
+      }
+      return (room.questions || [])[room.currentQuestionIndex] || null;
     }
 
     function extractYouTubeId(url) {
@@ -800,6 +869,7 @@
       lastRenderedStatus: null,
       lastRenderedQuestionIdx: null,
       editorDraftQuestions: [],
+      editorDraftPractice: null,
       revealedRankCount: 0,
       confettiPlayed: false
     };
@@ -1002,12 +1072,15 @@
         sfx.tap();
         const roomId = generateRoomCode();
         const { questions: loadedQuestions } = loadSavedQuestionsFromBrowser();
+        const loadedPractice = loadSavedPracticeFromBrowser();
         const initialRoomData = {
           roomId,
           hostUid: currentUser ? currentUser.uid : 'local_host',
           status: 'lobby',
+          isPractice: false,
           currentQuestionIndex: 0,
           questionStartedAtMs: 0,
+          practiceQuestion: loadedPractice,
           questions: loadedQuestions,
           lastResultSummary: null
         };
@@ -1267,16 +1340,26 @@
 
     function renderHostQuestionContent() {
       const room = state.roomData;
-      const qIdx = room.currentQuestionIndex;
-      const q = room.questions[qIdx];
+      const isPractice = Boolean(room.isPractice);
+      const qIdx = isPractice ? -1 : room.currentQuestionIndex;
+      const q = getActiveQuestion(room);
       if (!q) return;
 
       const isReading = room.status === 'reading';
       const secretMode = isSecretRankingPhase(room);
 
-      document.getElementById('host-q-badge').textContent = `Q${qIdx + 1} / ${room.questions.length}`;
+      const qBadge = document.getElementById('host-q-badge');
+      qBadge.textContent = isPractice ? '練習問題' : `Q${qIdx + 1} / ${room.questions.length}`;
+      qBadge.className = isPractice
+        ? 'px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm'
+        : 'px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm';
+
       document.getElementById('host-q-points').textContent = `基本配点: ${q.points}pt + 速度ボーナス`;
       document.getElementById('host-q-text').textContent = q.text;
+
+      const practiceBadge = document.getElementById('host-q-practice-badge');
+      if (isPractice) practiceBadge.classList.remove('hidden');
+      else practiceBadge.classList.add('hidden');
 
       const secretBadge = document.getElementById('host-q-secret-badge');
       if (secretMode) secretBadge.classList.remove('hidden');
@@ -1451,8 +1534,9 @@
       if (!room || room.status !== 'question') return;
 
       sfx.reveal();
-      const qIdx = room.currentQuestionIndex;
-      const q = room.questions[qIdx];
+      const isPractice = Boolean(room.isPractice);
+      const qIdx = isPractice ? -1 : room.currentQuestionIndex;
+      const q = getActiveQuestion(room);
       const currentAnswers = state.answers
         .filter(a => a.questionIndex === qIdx)
         .sort((a, b) => a.answeredAtMs - b.answeredAtMs);
@@ -1513,7 +1597,7 @@
             earnedPoints: earned
           });
 
-          if (earned > 0) {
+          if (!isPractice && earned > 0) {
             teamScoreUpdates[team.id] = (team.score || 0) + earned;
           }
         }
@@ -1528,6 +1612,7 @@
 
       const summary = {
         questionIndex: qIdx,
+        isPractice,
         correctIndex: q.correctIndex,
         breakdown
       };
@@ -1555,8 +1640,9 @@
 
     function renderHostResultContent() {
       const room = state.roomData;
-      const qIdx = room.currentQuestionIndex;
-      const q = room.questions[qIdx];
+      const isPractice = Boolean(room.isPractice);
+      const qIdx = isPractice ? -1 : room.currentQuestionIndex;
+      const q = getActiveQuestion(room);
       const summary = room.lastResultSummary;
       if (!q || !summary) return;
 
@@ -1565,10 +1651,14 @@
       const correctImgUrl = (optImgs[q.correctIndex] || '').trim();
       const correctLabelText = q.options[q.correctIndex] ? `. ${q.options[q.correctIndex]}` : '';
 
-      document.getElementById('host-res-q-label').textContent = `第${qIdx + 1}問 結果発表`;
+      document.getElementById('host-res-q-label').textContent = isPractice ? '練習問題 結果発表' : `第${qIdx + 1}問 結果発表`;
       document.getElementById('host-res-q-text').textContent = q.text;
       document.getElementById('host-res-correct-answer').textContent =
         `${CHOICE_LABELS[q.correctIndex]}${correctLabelText}`;
+
+      const practiceNote = document.getElementById('host-res-practice-note');
+      if (isPractice) practiceNote.classList.remove('hidden');
+      else practiceNote.classList.add('hidden');
 
       const correctImgEl = document.getElementById('host-res-correct-img');
       if (correctImgUrl) {
@@ -1676,7 +1766,9 @@
       }
 
       const nextBtn = document.getElementById('btn-next-question');
-      if (qIdx + 1 < room.questions.length) {
+      if (isPractice) {
+        nextBtn.textContent = '本番の第1問をスタートする →';
+      } else if (qIdx + 1 < room.questions.length) {
         nextBtn.textContent = `第${qIdx + 2}問へ進む →`;
       } else {
         nextBtn.textContent = '最終結果発表へ進む →';
@@ -1804,13 +1896,16 @@
 
     function renderPlayerQuestionContent() {
       const room = state.roomData;
-      const qIdx = room.currentQuestionIndex;
-      const q = room.questions[qIdx];
+      const isPractice = Boolean(room.isPractice);
+      const qIdx = isPractice ? -1 : room.currentQuestionIndex;
+      const q = getActiveQuestion(room);
       if (!q) return;
 
       const isReading = room.status === 'reading';
 
-      document.getElementById('player-q-number').textContent = `第${qIdx + 1}問 / 全${room.questions.length}問`;
+      document.getElementById('player-q-number').textContent = isPractice
+        ? '🔰 練習問題（本番スコア対象外）'
+        : `第${qIdx + 1}問 / 全${room.questions.length}問`;
       document.getElementById('player-q-text').textContent = q.text;
 
       const playerMediaEl = document.getElementById('player-q-media');
@@ -1968,8 +2063,9 @@
       const room = state.roomData;
       if (!room || room.status !== 'question') return;
 
-      const qIdx = room.currentQuestionIndex;
-      const q = room.questions[qIdx];
+      const isPractice = Boolean(room.isPractice);
+      const qIdx = isPractice ? -1 : room.currentQuestionIndex;
+      const q = getActiveQuestion(room);
       const elapsedSec = Math.max(0.1, Number(((Date.now() - room.questionStartedAtMs) / 1000).toFixed(2)));
 
       if (elapsedSec > q.timeLimit + 1.0) {
@@ -2038,7 +2134,8 @@
         titleEl.textContent = '正解！';
         const base = myRes.basePoints ?? myRes.earnedPoints;
         const bonus = myRes.speedBonus ?? 0;
-        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！（基本${base} + 速度+${bonus}）`;
+        const practiceSuffix = summary.isPractice ? '（※練習のため加算なし）' : '';
+        subEl.textContent = `+${myRes.earnedPoints} pt 獲得！（基本${base} + 速度+${bonus}）${practiceSuffix}`;
         if (myRes.isSlowestPenalty) penaltyBox.classList.remove('hidden');
         else penaltyBox.classList.add('hidden');
       } else {
@@ -2075,7 +2172,9 @@
 
     function openQuestionEditor() {
       const currentQuestions = state.roomData?.questions || [];
+      const currentPractice = state.roomData?.practiceQuestion || loadSavedPracticeFromBrowser();
       state.editorDraftQuestions = normalizeQuestionsArray(JSON.parse(JSON.stringify(currentQuestions))) || [];
+      state.editorDraftPractice = normalizeSingleQuestion(JSON.parse(JSON.stringify(currentPractice)), 'q_practice');
       renderEditorList();
       const modal = document.getElementById('editor-modal');
       modal.classList.remove('hidden');
@@ -2088,40 +2187,32 @@
       modal.classList.remove('flex');
     }
 
-    function renderEditorList() {
-      const listEl = document.getElementById('editor-questions-list');
-      const questions = state.editorDraftQuestions;
-      document.getElementById('editor-status-text').textContent = `全 ${questions.length} 問`;
-
-      if (questions.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">問題がまだありません。「新しい問題を追加する」から作成してください。</div>`;
-        return;
-      }
-
-      listEl.innerHTML = questions.map((q, idx) => {
-        const optImgs = Array.isArray(q.optionImages) ? q.optionImages : ['', '', '', ''];
-        return `
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
+    function buildQuestionCardHtml(q, keyPrefix, headerLabel, isPracticeCard = false) {
+      const optImgs = Array.isArray(q.optionImages) ? q.optionImages : ['', '', '', ''];
+      const bgClass = isPracticeCard ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200';
+      return `
+        <div class="${bgClass} border rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <span class="font-extrabold text-sm text-indigo-600">第 ${idx + 1} 問</span>
-            <div class="flex items-center gap-1.5">
-              <button data-q-up="${idx}" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-md text-xs font-bold bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 cursor-pointer">↑</button>
-              <button data-q-down="${idx}" ${idx === questions.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-md text-xs font-bold bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 cursor-pointer">↓</button>
-              <button data-q-del="${idx}" class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 ml-2 cursor-pointer">削除</button>
-            </div>
+            <span class="font-extrabold text-sm ${isPracticeCard ? 'text-amber-900' : 'text-indigo-600'}">${headerLabel}</span>
+            ${isPracticeCard ? '' : `
+              <div class="flex items-center gap-1.5">
+                <button data-q-up="${keyPrefix}" ${Number(keyPrefix) === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-md text-xs font-bold bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 cursor-pointer">↑</button>
+                <button data-q-down="${keyPrefix}" ${Number(keyPrefix) === state.editorDraftQuestions.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-md text-xs font-bold bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 cursor-pointer">↓</button>
+                <button data-q-del="${keyPrefix}" class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 ml-2 cursor-pointer">削除</button>
+              </div>
+            `}
           </div>
 
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">問題文</label>
-            <textarea data-q-text="${idx}" rows="2" placeholder="問題文を入力してください"
+            <textarea data-q-text="${keyPrefix}" rows="2" placeholder="問題文を入力してください"
               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:border-indigo-500 outline-none">${escapeHtml(q.text)}</textarea>
           </div>
 
-          <!-- 問題文の添付メディア -->
           <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label class="text-xs font-bold text-slate-700">問題文の添付メディア（任意：画像 / 動画）</label>
-              <select data-q-media-type="${idx}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-slate-700 outline-none">
+              <select data-q-media-type="${keyPrefix}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-slate-700 outline-none">
                 <option value="none" ${(q.mediaType || 'none') === 'none' ? 'selected' : ''}>なし（テキストのみ）</option>
                 <option value="image" ${q.mediaType === 'image' ? 'selected' : ''}>画像を表示</option>
                 <option value="video" ${q.mediaType === 'video' ? 'selected' : ''}>動画を再生（YouTube / MP4）</option>
@@ -2129,107 +2220,122 @@
             </div>
             ${(q.mediaType && q.mediaType !== 'none') ? `
               <div>
-                <input type="text" data-q-media-url="${idx}" value="${escapeHtml(q.mediaUrl || '')}"
+                <input type="text" data-q-media-url="${keyPrefix}" value="${escapeHtml(q.mediaUrl || '')}"
                   placeholder="${q.mediaType === 'image' ? '画像のURL（例: https://...jpg または images/q1.png）' : 'YouTubeのURL または MP4動画のURL'}"
                   class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" />
               </div>
             ` : ''}
           </div>
 
-          <!-- 4択のテキスト＆画像URL -->
           <div class="space-y-2">
             <label class="block text-xs font-bold text-slate-600">4択の選択肢（テキスト または 画像URL、両方の設定も可）</label>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${[0, 1, 2, 3].map(optIdx => `
                 <div class="bg-white p-3 rounded-xl border ${q.correctIndex === optIdx ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-slate-200'} space-y-2">
                   <div class="flex items-center gap-2">
-                    <input type="radio" name="correct_${idx}" value="${optIdx}" ${q.correctIndex === optIdx ? 'checked' : ''}
-                      data-q-correct="${idx}" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="これを正解にする" />
+                    <input type="radio" name="correct_${keyPrefix}" value="${optIdx}" ${q.correctIndex === optIdx ? 'checked' : ''}
+                      data-q-correct="${keyPrefix}" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="これを正解にする" />
                     <span class="font-black text-xs text-slate-600 w-4">${CHOICE_LABELS[optIdx]}</span>
-                    <input type="text" data-q-opt="${idx}_${optIdx}" value="${escapeHtml(q.options[optIdx] || '')}" placeholder="選択肢 ${CHOICE_LABELS[optIdx]} のテキスト"
+                    <input type="text" data-q-opt="${keyPrefix}_${optIdx}" value="${escapeHtml(q.options[optIdx] || '')}" placeholder="選択肢 ${CHOICE_LABELS[optIdx]} のテキスト"
                       class="w-full text-sm outline-none bg-transparent font-medium border-b border-slate-100 pb-0.5 focus:border-indigo-400" />
                   </div>
                   <div class="pl-6">
-                    <input type="text" data-q-opt-img="${idx}_${optIdx}" value="${escapeHtml(optImgs[optIdx] || '')}" placeholder="画像URL（任意: https://...jpg / images/a.png）"
+                    <input type="text" data-q-opt-img="${keyPrefix}_${optIdx}" value="${escapeHtml(optImgs[optIdx] || '')}" placeholder="画像URL（任意: https://...jpg / images/a.png）"
                       class="w-full text-[11px] font-mono text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 outline-none focus:border-indigo-400" />
                   </div>
                 </div>
               `).join('')}
             </div>
-            <p class="text-[11px] text-slate-400">※左側の丸ボタンにチェックを入れたものが「正解」になります（画像URLを入れる場合はテキスト空欄でもOKです）</p>
+            <p class="text-[11px] text-slate-400">※左側の丸ボタンにチェックを入れたものが「正解」になります</p>
           </div>
 
           <div class="grid grid-cols-2 gap-4 pt-1">
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">制限時間（秒）</label>
-              <input type="number" min="5" max="120" data-q-time="${idx}" value="${q.timeLimit}"
+              <input type="number" min="5" max="120" data-q-time="${keyPrefix}" value="${q.timeLimit}"
                 class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-mono font-bold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">基本配点（pt）</label>
-              <input type="number" min="10" max="1000" step="10" data-q-points="${idx}" value="${q.points}"
+              <input type="number" min="10" max="1000" step="10" data-q-points="${keyPrefix}" value="${q.points}"
                 class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-mono font-bold" />
             </div>
           </div>
         </div>
       `;
-      }).join('');
+    }
 
-      listEl.querySelectorAll('[data-q-text]').forEach(el => {
+    function getDraftByKey(key) {
+      if (key === 'practice') return state.editorDraftPractice;
+      return state.editorDraftQuestions[Number(key)];
+    }
+
+    function bindQuestionCardEvents(container) {
+      container.querySelectorAll('[data-q-text]').forEach(el => {
         el.oninput = () => {
-          const i = Number(el.getAttribute('data-q-text'));
-          state.editorDraftQuestions[i].text = el.value;
+          const target = getDraftByKey(el.getAttribute('data-q-text'));
+          if (target) target.text = el.value;
         };
       });
-      listEl.querySelectorAll('[data-q-media-type]').forEach(el => {
+      container.querySelectorAll('[data-q-media-type]').forEach(el => {
         el.onchange = () => {
-          const i = Number(el.getAttribute('data-q-media-type'));
-          state.editorDraftQuestions[i].mediaType = el.value;
-          if (el.value === 'none') state.editorDraftQuestions[i].mediaUrl = '';
-          renderEditorList();
-        };
-      });
-      listEl.querySelectorAll('[data-q-media-url]').forEach(el => {
-        el.oninput = () => {
-          const i = Number(el.getAttribute('data-q-media-url'));
-          state.editorDraftQuestions[i].mediaUrl = el.value;
-        };
-      });
-      listEl.querySelectorAll('[data-q-opt]').forEach(el => {
-        el.oninput = () => {
-          const [qi, oi] = el.getAttribute('data-q-opt').split('_').map(Number);
-          state.editorDraftQuestions[qi].options[oi] = el.value;
-        };
-      });
-      listEl.querySelectorAll('[data-q-opt-img]').forEach(el => {
-        el.oninput = () => {
-          const [qi, oi] = el.getAttribute('data-q-opt-img').split('_').map(Number);
-          if (!Array.isArray(state.editorDraftQuestions[qi].optionImages)) {
-            state.editorDraftQuestions[qi].optionImages = ['', '', '', ''];
+          const target = getDraftByKey(el.getAttribute('data-q-media-type'));
+          if (target) {
+            target.mediaType = el.value;
+            if (el.value === 'none') target.mediaUrl = '';
+            renderEditorList();
           }
-          state.editorDraftQuestions[qi].optionImages[oi] = el.value;
         };
       });
-      listEl.querySelectorAll('[data-q-correct]').forEach(el => {
+      container.querySelectorAll('[data-q-media-url]').forEach(el => {
+        el.oninput = () => {
+          const target = getDraftByKey(el.getAttribute('data-q-media-url'));
+          if (target) target.mediaUrl = el.value;
+        };
+      });
+      container.querySelectorAll('[data-q-opt]').forEach(el => {
+        el.oninput = () => {
+          const parts = el.getAttribute('data-q-opt').split('_');
+          const key = parts[0];
+          const oi = Number(parts[1]);
+          const target = getDraftByKey(key);
+          if (target) target.options[oi] = el.value;
+        };
+      });
+      container.querySelectorAll('[data-q-opt-img]').forEach(el => {
+        el.oninput = () => {
+          const parts = el.getAttribute('data-q-opt-img').split('_');
+          const key = parts[0];
+          const oi = Number(parts[1]);
+          const target = getDraftByKey(key);
+          if (target) {
+            if (!Array.isArray(target.optionImages)) target.optionImages = ['', '', '', ''];
+            target.optionImages[oi] = el.value;
+          }
+        };
+      });
+      container.querySelectorAll('[data-q-correct]').forEach(el => {
         el.onchange = () => {
-          const i = Number(el.getAttribute('data-q-correct'));
-          state.editorDraftQuestions[i].correctIndex = Number(el.value);
-          renderEditorList();
+          const target = getDraftByKey(el.getAttribute('data-q-correct'));
+          if (target) {
+            target.correctIndex = Number(el.value);
+            renderEditorList();
+          }
         };
       });
-      listEl.querySelectorAll('[data-q-time]').forEach(el => {
+      container.querySelectorAll('[data-q-time]').forEach(el => {
         el.onchange = () => {
-          const i = Number(el.getAttribute('data-q-time'));
-          state.editorDraftQuestions[i].timeLimit = Math.max(5, Number(el.value) || 15);
+          const target = getDraftByKey(el.getAttribute('data-q-time'));
+          if (target) target.timeLimit = Math.max(5, Number(el.value) || 15);
         };
       });
-      listEl.querySelectorAll('[data-q-points]').forEach(el => {
+      container.querySelectorAll('[data-q-points]').forEach(el => {
         el.onchange = () => {
-          const i = Number(el.getAttribute('data-q-points'));
-          state.editorDraftQuestions[i].points = Math.max(10, Number(el.value) || 100);
+          const target = getDraftByKey(el.getAttribute('data-q-points'));
+          if (target) target.points = Math.max(10, Number(el.value) || 100);
         };
       });
-      listEl.querySelectorAll('[data-q-up]').forEach(el => {
+      container.querySelectorAll('[data-q-up]').forEach(el => {
         el.onclick = () => {
           const i = Number(el.getAttribute('data-q-up'));
           if (i > 0) {
@@ -2239,7 +2345,7 @@
           }
         };
       });
-      listEl.querySelectorAll('[data-q-down]').forEach(el => {
+      container.querySelectorAll('[data-q-down]').forEach(el => {
         el.onclick = () => {
           const i = Number(el.getAttribute('data-q-down'));
           const arr = state.editorDraftQuestions;
@@ -2249,7 +2355,7 @@
           }
         };
       });
-      listEl.querySelectorAll('[data-q-del]').forEach(el => {
+      container.querySelectorAll('[data-q-del]').forEach(el => {
         el.onclick = () => {
           const i = Number(el.getAttribute('data-q-del'));
           state.editorDraftQuestions.splice(i, 1);
@@ -2258,10 +2364,36 @@
       });
     }
 
+    function renderEditorList() {
+      const practiceBox = document.getElementById('editor-practice-box');
+      if (practiceBox && state.editorDraftPractice) {
+        practiceBox.innerHTML = buildQuestionCardHtml(state.editorDraftPractice, 'practice', '練習問題（ルール確認用）', true);
+        bindQuestionCardEvents(practiceBox);
+      }
+
+      const listEl = document.getElementById('editor-questions-list');
+      const questions = state.editorDraftQuestions;
+      document.getElementById('editor-status-text').textContent = `練習問題1問 ＋ 本番 ${questions.length} 問`;
+
+      if (questions.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">本番問題がまだありません。「新しい本番問題を追加する」から作成してください。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = questions.map((q, idx) => buildQuestionCardHtml(q, String(idx), `第 ${idx + 1} 問`, false)).join('');
+      bindQuestionCardEvents(listEl);
+    }
+
     async function saveEditorQuestions() {
+      const p = state.editorDraftPractice;
       const qs = state.editorDraftQuestions;
+
+      if (!p || !p.text.trim()) {
+        showToast('練習問題の問題文を入力してください', 'error');
+        return;
+      }
       if (qs.length === 0) {
-        showToast('最低1問は問題を作成してください', 'error');
+        showToast('最低1問は本番問題を作成してください', 'error');
         return;
       }
       for (let i = 0; i < qs.length; i++) {
@@ -2281,19 +2413,23 @@
       }
 
       try {
-        saveQuestionsToBrowser(qs);
+        saveQuestionsToBrowser(qs, p);
 
         if (isOfflineFallback) {
           const bundle = getLocalRoom(state.roomId);
           if (bundle) {
             bundle.room.questions = qs;
+            bundle.room.practiceQuestion = p;
             saveLocalRoom(state.roomId, bundle);
           }
         } else {
-          await updateDoc(getRoomDocRef(state.roomId), { questions: qs });
+          await updateDoc(getRoomDocRef(state.roomId), {
+            questions: qs,
+            practiceQuestion: p
+          });
         }
         closeQuestionEditor();
-        showToast('問題を保存し、このブラウザに自動記憶しました！', 'success');
+        showToast('練習問題・本番問題を保存し、このブラウザに自動記憶しました！', 'success');
       } catch (err) {
         console.error(err);
         showToast('問題の保存に失敗しました', 'error');
@@ -2364,11 +2500,15 @@
     document.getElementById('btn-save-questions').onclick = saveEditorQuestions;
 
     document.getElementById('btn-reset-default-questions').onclick = () => {
-      showConfirm('初期問題にリセット', '保存されている問題を削除して、最初の例題3問に戻しますか？', () => {
-        try { localStorage.removeItem(SAVED_QUESTIONS_STORAGE_KEY); } catch (e) {}
+      showConfirm('初期問題にリセット', '保存されている練習問題・本番問題を削除して、最初の例題に戻しますか？', () => {
+        try {
+          localStorage.removeItem(SAVED_QUESTIONS_STORAGE_KEY);
+          localStorage.removeItem(SAVED_PRACTICE_STORAGE_KEY);
+        } catch (e) {}
         state.editorDraftQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        state.editorDraftPractice = JSON.parse(JSON.stringify(DEFAULT_PRACTICE_QUESTION));
         renderEditorList();
-        showToast('初期の例題3問に戻しました（「変更を保存する」で確定します）');
+        showToast('初期の例題に戻しました（「変更を保存する」で確定します）');
       });
     };
 
@@ -2387,36 +2527,37 @@
       renderEditorList();
     };
 
-    document.getElementById('btn-export-json').onclick = () => {
-      const dataStr = JSON.stringify(state.editorDraftQuestions, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `quiz_questions_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('問題データをJSONでダウンロードしました', 'success');
-    };
+    document.getElementById('btn-start-practice').onclick = async () => {
+      if (state.teams.length === 0) {
+        showToast('参加チームが0チームです。チームを追加するか参加をお待ちください', 'error');
+        return;
+      }
+      sfx.readPrompt();
+      state.lastRenderedStatus = null;
 
-    document.getElementById('input-import-json').onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          const normalized = normalizeQuestionsArray(parsed);
-          if (!normalized) throw new Error('Invalid format');
-          state.editorDraftQuestions = normalized;
-          renderEditorList();
-          showToast(`${state.editorDraftQuestions.length}問の問題を読み込みました`, 'success');
-        } catch (err) {
-          showToast('JSONファイルの形式が正しくありません', 'error');
+      if (isOfflineFallback) {
+        const bundle = getLocalRoom(state.roomId);
+        if (bundle) {
+          bundle.answers = {};
+          bundle.room.isPractice = true;
+          bundle.room.status = 'reading';
+          bundle.room.questionStartedAtMs = 0;
+          bundle.room.lastResultSummary = null;
+          saveLocalRoom(state.roomId, bundle);
         }
-        e.target.value = '';
-      };
-      reader.readAsText(file);
+      } else {
+        for (const a of state.answers) {
+          if (a.questionIndex === -1) {
+            await deleteDoc(getAnswerDocRef(state.roomId, a.id));
+          }
+        }
+        await updateDoc(getRoomDocRef(state.roomId), {
+          isPractice: true,
+          status: 'reading',
+          questionStartedAtMs: 0,
+          lastResultSummary: null
+        });
+      }
     };
 
     document.getElementById('btn-start-quiz').onclick = async () => {
@@ -2430,6 +2571,7 @@
       if (isOfflineFallback) {
         const bundle = getLocalRoom(state.roomId);
         if (bundle) {
+          bundle.room.isPractice = false;
           bundle.room.status = 'reading';
           bundle.room.currentQuestionIndex = 0;
           bundle.room.questionStartedAtMs = 0;
@@ -2438,6 +2580,7 @@
         }
       } else {
         await updateDoc(getRoomDocRef(state.roomId), {
+          isPractice: false,
           status: 'reading',
           currentQuestionIndex: 0,
           questionStartedAtMs: 0,
@@ -2498,14 +2641,16 @@
 
     document.getElementById('btn-next-question').onclick = async () => {
       const room = state.roomData;
-      const nextIdx = room.currentQuestionIndex + 1;
+      const isPractice = Boolean(room.isPractice);
+      const nextIdx = isPractice ? 0 : room.currentQuestionIndex + 1;
       state.lastRenderedStatus = null;
 
-      if (nextIdx < room.questions.length) {
+      if (isPractice || nextIdx < room.questions.length) {
         sfx.readPrompt();
         if (isOfflineFallback) {
           const bundle = getLocalRoom(state.roomId);
           if (bundle) {
+            bundle.room.isPractice = false;
             bundle.room.status = 'reading';
             bundle.room.currentQuestionIndex = nextIdx;
             bundle.room.questionStartedAtMs = 0;
@@ -2514,6 +2659,7 @@
           }
         } else {
           await updateDoc(getRoomDocRef(state.roomId), {
+            isPractice: false,
             status: 'reading',
             currentQuestionIndex: nextIdx,
             questionStartedAtMs: 0,
@@ -2525,11 +2671,13 @@
         if (isOfflineFallback) {
           const bundle = getLocalRoom(state.roomId);
           if (bundle) {
+            bundle.room.isPractice = false;
             bundle.room.status = 'finished';
             saveLocalRoom(state.roomId, bundle);
           }
         } else {
           await updateDoc(getRoomDocRef(state.roomId), {
+            isPractice: false,
             status: 'finished'
           });
         }
@@ -2543,6 +2691,7 @@
         if (bundle) {
           Object.values(bundle.teams).forEach(t => t.score = 0);
           bundle.answers = {};
+          bundle.room.isPractice = false;
           bundle.room.status = 'lobby';
           bundle.room.currentQuestionIndex = 0;
           bundle.room.lastResultSummary = null;
@@ -2556,6 +2705,7 @@
           await deleteDoc(getAnswerDocRef(state.roomId, a.id));
         }
         await updateDoc(getRoomDocRef(state.roomId), {
+          isPractice: false,
           status: 'lobby',
           currentQuestionIndex: 0,
           lastResultSummary: null
